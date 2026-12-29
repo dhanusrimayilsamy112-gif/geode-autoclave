@@ -9,6 +9,7 @@
   const environment = new window.GeodeEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const layout = new window.GameLayout(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const facets = new window.QuartzFacets(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  const hazards = new window.ResonantShards(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const hud = new window.GameHUD(LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   const state = {
@@ -36,12 +37,14 @@
     environment.update(dt);
     layout.update(dt);
     facets.update(dt, layout);
+    hazards.update(dt, layout);
   }
 
   function render() {
     environment.render(ctx);
     layout.render(ctx);
     facets.render(ctx);
+    hazards.render(ctx);
     hud.render(ctx, layout);
   }
 
@@ -91,7 +94,8 @@
       const { x, y } = getPointerCoords(event);
       layout.setPointer(x, y);
       facets.setPointer(x, y);
-      canvas.style.cursor = layout.hovered || facets.hovered ? "pointer" : "default";
+      hazards.setPointer(x, y);
+      canvas.style.cursor = layout.hovered || facets.hovered || hazards.hovered ? "pointer" : "default";
     });
     canvas.addEventListener("click", (event) => {
       if (layout.gameState !== "PLAYING") {
@@ -99,13 +103,14 @@
         return;
       }
       const { x, y } = getPointerCoords(event);
-      if (!facets.handleClick(x, y)) {
+      if (!hazards.handleClick(x, y, layout) && !facets.handleClick(x, y)) {
         layout.handleClick(x, y);
       }
     });
     canvas.addEventListener("mouseleave", () => {
       layout.setPointer(-1, -1);
       facets.setPointer(-1, -1);
+      hazards.setPointer(-1, -1);
       canvas.style.cursor = "default";
     });
     requestAnimationFrame(gameLoop);
