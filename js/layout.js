@@ -96,9 +96,6 @@
     setPointer(x, y) {
       this.hovered = null;
 
-      this.nodes[2].pressure = 0.5;
-      this.nodes[2].pressureDelta = 0;
-      this.nodes[2].sealed = true;
       for (const v of this.valves) {
         if (Math.hypot(x - v.x, y - v.y) <= v.r + 6) {
           this.hovered = v.id;
@@ -122,9 +119,6 @@
     }
 
     handleClick(x, y) {
-      this.nodes[2].pressure = 0.5;
-      this.nodes[2].pressureDelta = 0;
-      this.nodes[2].sealed = true;
       for (const v of this.valves) {
         if (Math.hypot(x - v.x, y - v.y) <= v.r + 6) {
           this.toggleValve(v.id);
@@ -309,9 +303,6 @@
       const vRight = this.valves[2];
 
       const venting = { "node-a": 0, "node-b": 0 };
-      this.nodes[2].pressure = 0.5;
-      this.nodes[2].pressureDelta = 0;
-      this.nodes[2].sealed = true;
       for (const v of this.valves) {
         const targetFactor = flowMultipliers[v.flowLevel];
         const spinSpeed = v.flowLevel === 2 ? 4.2 : v.flowLevel === 1 ? 1.8 : v.id === this.hovered ? 0.9 : 0.04;
@@ -727,9 +718,6 @@
     }
 
     _drawValves(ctx) {
-      this.nodes[2].pressure = 0.5;
-      this.nodes[2].pressureDelta = 0;
-      this.nodes[2].sealed = true;
       for (const v of this.valves) {
         const isHovered = this.hovered === v.id;
         ctx.save();
