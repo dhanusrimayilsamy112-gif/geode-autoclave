@@ -52,13 +52,38 @@
     requestAnimationFrame(gameLoop);
   }
 
+  function handleKeyDown(event) {
+    if (event.repeat) return;
+    const key = event.key.toLowerCase();
+
+    if (key === "1" || key === "q") {
+      layout.toggleValve("valve-left");
+    } else if (key === "2" || key === "w" || key === " ") {
+      event.preventDefault();
+      layout.toggleValve("valve-center");
+    } else if (key === "3" || key === "e") {
+      layout.toggleValve("valve-right");
+    } else if (key === "a" || key === "arrowleft") {
+      layout.interactNode("node-a");
+    } else if (key === "d" || key === "arrowright") {
+      layout.interactNode("node-b");
+    } else if (key === "r") {
+      layout.reset();
+    }
+  }
+
   function init() {
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("keydown", handleKeyDown);
     canvas.addEventListener("mousemove", (event) => {
       const { x, y } = getPointerCoords(event);
       layout.setPointer(x, y);
       canvas.style.cursor = layout.hovered ? "pointer" : "default";
+    });
+    canvas.addEventListener("click", (event) => {
+      const { x, y } = getPointerCoords(event);
+      layout.handleClick(x, y);
     });
     canvas.addEventListener("mouseleave", () => {
       layout.setPointer(-1, -1);

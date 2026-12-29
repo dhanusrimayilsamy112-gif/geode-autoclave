@@ -7,6 +7,9 @@
       this.height = height;
       this.time = 0;
       this.hovered = null;
+      this.steamPuffs = [];
+      this.feedbackText = "";
+      this.feedbackTimer = 0;
 
       this.nodes = [
         {
@@ -15,9 +18,11 @@
           x: 270,
           y: 262,
           radius: 76,
-          pressure: 0.42,
+          pressure: 0.44,
+          targetPressure: 0.44,
           temp: 128,
           sealed: true,
+          pulseTimer: 0,
           accent: "#9a63ff",
         },
         {
@@ -26,17 +31,19 @@
           x: 690,
           y: 262,
           radius: 76,
-          pressure: 0.58,
+          pressure: 0.56,
+          targetPressure: 0.56,
           temp: 134,
           sealed: true,
+          pulseTimer: 0,
           accent: "#49c9c0",
         },
       ];
 
       this.valves = [
-        { id: "valve-left", label: "V-1", x: 396, y: 262, r: 22, angle: 0, open: 0.45 },
-        { id: "valve-center", label: "RELIEF", x: 480, y: 190, r: 20, angle: 0.3, open: 0.25 },
-        { id: "valve-right", label: "V-2", x: 564, y: 262, r: 22, angle: -0.2, open: 0.6 },
+        { id: "valve-left", label: "V-1", keyHint: "1/Q", x: 396, y: 262, r: 22, angle: 0, isOpen: false, targetNodes: ["node-a"] },
+        { id: "valve-center", label: "RELIEF", keyHint: "2/W", x: 480, y: 190, r: 20, angle: 0.3, isOpen: false, targetNodes: ["node-a", "node-b"] },
+        { id: "valve-right", label: "V-2", keyHint: "3/E", x: 564, y: 262, r: 22, angle: -0.2, isOpen: false, targetNodes: ["node-b"] },
       ];
 
       this.trays = [
@@ -78,15 +85,131 @@
       }
     }
 
+    handleClick(x, y) {
+      for (const v of this.valves) {
+        if (Math.hypot(x - v.x, y - v.y) <= v.r + 6) {
+          this.toggleValve(v.id);
+          return;
+        }
+      }
+
+      for (const n of this.nodes) {
+        if (Math.hypot(x - n.x, y - n.y) <= n.radius) {
+          this.interactNode(n.id);
+          return;
+        }
+      }
+
+      for (const t of this.trays) {
+        if (x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h) {
+          t.status = t.status === "SEALED" ? "CHECKED" : "SEALED";
+          this._showFeedback(`${t.label} · ${t.status}`);
+          return;
+        }
+      }
+    }
+
+    toggleValve(valveId) {
+      const valve = this.valves.find((v) => v.id === valveId);
+      if (!valve) return;
+      valve.isOpen = !valve.isOpen;
+      this._spawnSteamBurst(valve.x, valve.y - valve.r, valve.isOpen ? 10 : 4);
+      this._showFeedback(`${valve.label} ${valve.isOpen ? "OPEN · VENTING" : "CLOSED"}`);
+    }
+
+    interactNode(nodeId) {
+      const node = this.nodes.find((n) => n.id === nodeId);
+      if (!node) return;
+      node.sealed = !node.sealed;
+      node.pulseTimer = 0.45;
+      // Give a responsive nudge: unsealing vents a burst of pressure, sealing stabilizes
+      node.pressure = node.sealed
+        ? Math.min(0.95, node.pressure + 0.06)
+        : Math.max(0.12, node.pressure - 0.1);
+      this._spawnSteamBurst(node.x, node.y - node.radius + 6, 8);
+      this._showFeedback(`${node.label} ${node.sealed ? "SEALED" : "UNSEALED · PURGING"}`);
+    }
+
+    reset() {
+      this.nodes[0].pressure = 0.44;
+      this.nodes[0].sealed = true;
+      this.nodes[1].pressure = 0.56;
+      this.nodes[1].sealed = true;
+      for (const v of this.valves) {
+        v.isOpen = false;
+      }
+      for (const t of this.trays) {
+        t.status = "SEALED";
+      }
+      this._showFeedback("SYSTEM RESET");
+    }
+
+    _spawnSteamBurst(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        this.steamPuffs.push({
+          x: x + (Math.random() - 0.5) * 16,
+          y: y + (Math.random() - 0.5) * 8,
+          vx: (Math.random() - 0.5) * 28,
+          vy: -32 - Math.random() * 44,
+          r: 4 + Math.random() * 8,
+          life: 0,
+          maxLife: 0.7 + Math.random() * 0.5,
+        });
+      }
+    }
+
+    _showFeedback(text) {
+      this.feedbackText = text;
+      this.feedbackTimer = 1.6;
+    }
+
     update(dt) {
       this.time += dt;
 
-      // Gentle idle pressure breathing for visual life
-      this.nodes[0].pressure = 0.44 + Math.sin(this.time * 1.1) * 0.04;
-      this.nodes[1].pressure = 0.56 + Math.cos(this.time * 0.95) * 0.04;
+      if (this.feedbackTimer > 0) {
+        this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
+      }
 
+      // Passive pressure buildup vs valve venting
+      const venting = { "node-a": 0, "node-b": 0 };
       for (const v of this.valves) {
-        v.angle += dt * (v.id === this.hovered ? 1.4 : 0.08);
+        const spinSpeed = v.isOpen ? 3.2 : v.id === this.hovered ? 1.1 : 0.08;
+        v.angle += dt * spinSpeed;
+        if (v.isOpen) {
+          for (const nid of v.targetNodes) {
+            venting[nid] += v.id === "valve-center" ? 0.07 : 0.1;
+          }
+          if (Math.random() < dt * 12) {
+            this._spawnSteamBurst(v.x, v.y - v.r + 2, 1);
+          }
+        }
+      }
+
+      let maxPressure = 0;
+      for (const n of this.nodes) {
+        const buildup = n.sealed ? 0.032 : -0.055;
+        const delta = buildup - venting[n.id];
+        n.pressure = Math.max(0.08, Math.min(0.98, n.pressure + delta * dt));
+        n.temp = Math.round(105 + n.pressure * 68);
+        if (n.pulseTimer > 0) {
+          n.pulseTimer = Math.max(0, n.pulseTimer - dt);
+        }
+        if (n.pressure > maxPressure) maxPressure = n.pressure;
+      }
+
+      this.hud.systemState =
+        maxPressure > 0.8 ? "HIGH PSI" : maxPressure < 0.2 ? "LOW PSI" : "STABLE";
+
+      // Update steam particles
+      for (let i = this.steamPuffs.length - 1; i >= 0; i--) {
+        const p = this.steamPuffs[i];
+        p.life += dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.r += 14 * dt;
+        if (p.life >= p.maxLife) {
+          this.steamPuffs.splice(i, 1);
+        }
       }
     }
 
@@ -95,9 +218,48 @@
       this._drawCenterManifold(ctx);
       this._drawNodes(ctx);
       this._drawValves(ctx);
+      this._drawSteamPuffs(ctx);
       this._drawTrays(ctx);
       this._drawTopHUD(ctx);
+      this._drawFeedbackToast(ctx);
       this._drawBottomBar(ctx);
+    }
+
+    _drawSteamPuffs(ctx) {
+      ctx.save();
+      for (const p of this.steamPuffs) {
+        const alpha = (1 - p.life / p.maxLife) * 0.42;
+        ctx.fillStyle = `rgba(210, 228, 255, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawFeedbackToast(ctx) {
+      if (this.feedbackTimer <= 0 || !this.feedbackText) return;
+      const alpha = Math.min(1, this.feedbackTimer * 1.4);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const w = 240;
+      const h = 26;
+      const x = (this.width - w) * 0.5;
+      const y = 70;
+      ctx.fillStyle = "rgba(18, 22, 36, 0.9)";
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#eef1f7";
+      ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(this.feedbackText, this.width * 0.5, y + h * 0.5);
+      ctx.restore();
     }
 
     _drawPipes(ctx) {
@@ -340,11 +502,15 @@
         ctx.fill();
         ctx.restore();
 
-        // Valve label
-        ctx.fillStyle = isHovered ? "#fff1d6" : "#aeb8d4";
+        // Valve label + state badge
+        ctx.fillStyle = v.isOpen ? "#5eead4" : isHovered ? "#fff1d6" : "#aeb8d4";
         ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
         ctx.textAlign = "center";
-        ctx.fillText(v.label, 0, v.r + 18);
+        ctx.fillText(`${v.label} [${v.keyHint}]`, 0, v.r + 16);
+
+        ctx.fillStyle = v.isOpen ? "#5eead4" : "#8e99b5";
+        ctx.font = "600 8px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillText(v.isOpen ? "OPEN" : "SHUT", 0, v.r + 27);
 
         ctx.restore();
       }
@@ -443,7 +609,7 @@
     }
 
     _drawBottomBar(ctx) {
-      const barW = 620;
+      const barW = 720;
       const barH = 32;
       const x = (this.width - barW) * 0.5;
       const y = this.height - 46;
@@ -458,11 +624,11 @@
       ctx.stroke();
 
       ctx.fillStyle = "#cfd6e8";
-      ctx.font = "500 12px system-ui, -apple-system, sans-serif";
+      ctx.font = "500 11.5px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(
-        "LAYOUT: 2 Autoclave Nodes  ·  4 Sealed Trays  ·  3 Steam Valves  ·  Balance & Monitor",
+        "Click or Keys:  [1/Q] V-1  ·  [2/W/Space] RELIEF  ·  [3/E] V-2  ·  [A/←] Node A  ·  [D/→] Node B  ·  [R] Reset",
         this.width * 0.5,
         y + barH * 0.5
       );
