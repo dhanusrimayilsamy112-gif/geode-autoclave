@@ -16,6 +16,13 @@
         { id: "facet-left", x: 388, y: 360, len: 56, angle: -Math.PI * 0.2, flash: 0, color: "#6ee7df" },
         { id: "facet-right", x: 572, y: 360, len: 56, angle: Math.PI * 0.2, flash: 0, color: "#ffb884" },
       ];
+
+      // Fixed angled bumper walls blocking direct steam paths to the target trays
+      this.bumpers = [
+        { id: "bumper-left", x: 270, y: 348, len: 88, angle: -Math.PI * 0.12, flash: 0 },
+        { id: "bumper-right", x: 690, y: 348, len: 88, angle: Math.PI * 0.12, flash: 0 },
+        { id: "bumper-center", x: 480, y: 398, len: 76, angle: 0, flash: 0 },
+      ];
     }
 
     setPointer(x, y) {
@@ -72,6 +79,9 @@
 
       for (const f of this.facets) {
         if (f.flash > 0) f.flash = Math.max(0, f.flash - dt * 2.8);
+      }
+      for (const b of this.bumpers) {
+        if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 3.0);
       }
 
       // Emit directional steam packets from active valves toward facets
@@ -133,6 +143,34 @@
           }
         }
 
+        // Check angled bumper wall collisions (blocks direct paths to trays)
+        for (const b of this.bumpers) {
+          const dx = Math.cos(b.angle) * b.len * 0.5;
+          const dy = Math.sin(b.angle) * b.len * 0.5;
+          const ax = b.x - dx;
+          const ay = b.y - dy;
+          const bx = b.x + dx;
+          const by = b.y + dy;
+
+          if (this._segmentsIntersect(prevX, prevY, p.x, p.y, ax, ay, bx, by)) {
+            let nx = -Math.sin(b.angle);
+            let ny = Math.cos(b.angle);
+            const dot = p.vx * nx + p.vy * ny;
+            if (dot > 0) {
+              nx = -nx;
+              ny = -ny;
+            }
+            const refDot = p.vx * nx + p.vy * ny;
+            p.vx = p.vx - 2 * refDot * nx;
+            p.vy = p.vy - 2 * refDot * ny;
+            p.x += nx * 4;
+            p.y += ny * 4;
+            p.bounces += 1;
+            p.color = "#ffcf70";
+            b.flash = 1;
+          }
+        }
+
         // Check if reflected steam packet hits either autoclave node
         let hitNode = false;
         if (p.bounces > 0) {
@@ -169,7 +207,41 @@
 
     render(ctx) {
       this._drawPackets(ctx);
+      this._drawBumpers(ctx);
       this._drawFacets(ctx);
+    }
+
+    _drawBumpers(ctx) {
+      for (const b of this.bumpers) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.angle);
+
+        const hw = b.len * 0.5;
+        if (b.flash > 0) {
+          ctx.shadowColor = "#ffcf70";
+          ctx.shadowBlur = 12 * b.flash;
+        }
+
+        // Armored bumper bar
+        ctx.fillStyle = b.flash > 0 ? "#4a4332" : "#24293a";
+        ctx.strokeStyle = b.flash > 0 ? "#ffcf70" : "#7c87a6";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -5, b.len, 10, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Brass chevron caution stripe
+        ctx.strokeStyle = "rgba(255, 196, 107, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-hw + 12, 0);
+        ctx.lineTo(hw - 12, 0);
+        ctx.stroke();
+
+        ctx.restore();
+      }
     }
 
     _drawPackets(ctx) {
