@@ -78,19 +78,28 @@
       layout.valves.forEach((v, i) => {
         const vx = vX + i * (vChipW + 8);
         const vy = y + 26;
-        ctx.fillStyle = v.isOpen ? "rgba(94, 234, 212, 0.18)" : "rgba(199, 78, 60, 0.14)";
-        ctx.strokeStyle = v.isOpen ? "#5eead4" : "#a85a4f";
+        const levelColor = v.flowLevel === 2 ? "#5eead4" : v.flowLevel === 1 ? "#fbbf24" : "#e3a69d";
+        const bgColor =
+          v.flowLevel === 2
+            ? "rgba(94, 234, 212, 0.18)"
+            : v.flowLevel === 1
+            ? "rgba(251, 191, 36, 0.16)"
+            : "rgba(199, 78, 60, 0.14)";
+        const borderColor = v.flowLevel === 2 ? "#5eead4" : v.flowLevel === 1 ? "#fbbf24" : "#a85a4f";
+        ctx.fillStyle = bgColor;
+        ctx.strokeStyle = borderColor;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.roundRect(vx, vy, vChipW, vChipH, 4);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = v.isOpen ? "#5eead4" : "#e3a69d";
+        ctx.fillStyle = levelColor;
         ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
         ctx.textAlign = "center";
         const shortLabel = v.id === "valve-center" ? "RLF" : v.label;
-        ctx.fillText(`${shortLabel}: ${v.isOpen ? "OPEN" : "SHUT"}`, vx + vChipW * 0.5, vy + vChipH * 0.5 + 0.5);
+        const stateText = v.flowLevel === 2 ? "100%" : v.flowLevel === 1 ? "40%" : "SHUT";
+        ctx.fillText(`${shortLabel}: ${stateText}`, vx + vChipW * 0.5, vy + vChipH * 0.5 + 0.5);
       });
 
       // Overall System State pill (far right)

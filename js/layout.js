@@ -41,10 +41,12 @@
       ];
 
       this.valves = [
-        { id: "valve-left", label: "V-1", keyHint: "1/Q", x: 396, y: 262, r: 22, angle: 0, isOpen: false, targetNodes: ["node-a"] },
-        { id: "valve-center", label: "RELIEF", keyHint: "2/W", x: 480, y: 190, r: 20, angle: 0.3, isOpen: false, targetNodes: ["node-a", "node-b"] },
-        { id: "valve-right", label: "V-2", keyHint: "3/E", x: 564, y: 262, r: 22, angle: -0.2, isOpen: false, targetNodes: ["node-b"] },
+        { id: "valve-left", label: "V-1", keyHint: "1/Q", x: 396, y: 262, r: 22, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-a"] },
+        { id: "valve-center", label: "RELIEF", keyHint: "2/W", x: 480, y: 190, r: 20, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-a", "node-b"] },
+        { id: "valve-right", label: "V-2", keyHint: "3/E", x: 564, y: 262, r: 22, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-b"] },
       ];
+
+      this.steamFlowRate = 0; // positive: Node A -> Node B, negative: Node B -> Node A
 
       this.trays = [
         { id: "tray-1", label: "TRAY 01", nodeId: "node-a", x: 184, y: 374, w: 80, h: 48, status: "SEALED", color: "#9a63ff" },
@@ -109,12 +111,15 @@
       }
     }
 
-    toggleValve(valveId) {
+    toggleValve(valveId, step = 1) {
       const valve = this.valves.find((v) => v.id === valveId);
       if (!valve) return;
-      valve.isOpen = !valve.isOpen;
-      this._spawnSteamBurst(valve.x, valve.y - valve.r, valve.isOpen ? 10 : 4);
-      this._showFeedback(`${valve.label} ${valve.isOpen ? "OPEN · VENTING" : "CLOSED"}`);
+      // Cycle valve flow level: 0 = SHUT, 1 = LOW (40%), 2 = HIGH (100%)
+      valve.flowLevel = (valve.flowLevel + step + 3) % 3;
+      valve.isOpen = valve.flowLevel > 0;
+      const pct = valve.flowLevel === 2 ? "HIGH 100%" : valve.flowLevel === 1 ? "LOW 40%" : "SHUT";
+      this._spawnSteamBurst(valve.x, valve.y - valve.r, valve.flowLevel === 2 ? 12 : valve.flowLevel === 1 ? 7 : 3);
+      this._showFeedback(`${valve.label} · ${pct}`);
     }
 
     interactNode(nodeId) {
@@ -136,11 +141,13 @@
       this.nodes[1].pressure = 0.56;
       this.nodes[1].sealed = true;
       for (const v of this.valves) {
+        v.flowLevel = 0;
         v.isOpen = false;
       }
       for (const t of this.trays) {
         t.status = "SEALED";
       }
+      this.steamFlowRate = 0;
       this._showFeedback("SYSTEM RESET");
     }
 
@@ -170,20 +177,36 @@
         this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
       }
 
-      // Passive pressure buildup vs valve venting
+      // Passive pressure buildup vs valve venting & cross-node steam transfer
+      const flowMultipliers = [0, 0.4, 1.0];
+      const vLeft = this.valves[0];
+      const vRelief = this.valves[1];
+      const vRight = this.valves[2];
+
       const venting = { "node-a": 0, "node-b": 0 };
       for (const v of this.valves) {
-        const spinSpeed = v.isOpen ? 3.2 : v.id === this.hovered ? 1.1 : 0.08;
+        const targetFactor = flowMultipliers[v.flowLevel];
+        const spinSpeed = v.flowLevel === 2 ? 4.2 : v.flowLevel === 1 ? 1.8 : v.id === this.hovered ? 0.9 : 0.04;
         v.angle += dt * spinSpeed;
-        if (v.isOpen) {
+        if (targetFactor > 0) {
           for (const nid of v.targetNodes) {
-            venting[nid] += v.id === "valve-center" ? 0.07 : 0.1;
+            venting[nid] += (v.id === "valve-center" ? 0.055 : 0.045) * targetFactor;
           }
-          if (Math.random() < dt * 12) {
+          if (Math.random() < dt * 14 * targetFactor) {
             this._spawnSteamBurst(v.x, v.y - v.r + 2, 1);
           }
         }
       }
+
+      // Cross-node equalization flow between Node A and Node B
+      const bridgeFactor = Math.min(flowMultipliers[vLeft.flowLevel], flowMultipliers[vRight.flowLevel]);
+      const reliefBoost = flowMultipliers[vRelief.flowLevel] * 0.35;
+      const effectiveBridge = Math.min(1.2, bridgeFactor + reliefBoost);
+      const diff = this.nodes[0].pressure - this.nodes[1].pressure;
+      this.steamFlowRate = diff * effectiveBridge * 0.42;
+
+      this.nodes[0].pressure -= this.steamFlowRate * dt;
+      this.nodes[1].pressure += this.steamFlowRate * dt;
 
       let maxPressure = 0;
       for (const n of this.nodes) {
@@ -315,12 +338,14 @@
         ctx.stroke();
       }
 
-      // Animated steam seam pulse
-      const pulse = 0.25 + 0.2 * Math.sin(this.time * 2.4);
-      ctx.strokeStyle = `rgba(180, 215, 255, ${pulse})`;
-      ctx.lineWidth = 2;
+      // Animated steam seam pulse reflecting actual flow direction & speed
+      const flowMag = Math.abs(this.steamFlowRate);
+      const flowDir = this.steamFlowRate >= 0 ? 1 : -1;
+      const pulse = 0.22 + Math.min(0.65, flowMag * 2.2) + 0.1 * Math.sin(this.time * 2.4);
+      ctx.strokeStyle = flowMag > 0.02 ? `rgba(120, 230, 255, ${pulse})` : `rgba(180, 215, 255, 0.2)`;
+      ctx.lineWidth = flowMag > 0.02 ? 3 : 2;
       ctx.setLineDash([8, 12]);
-      ctx.lineDashOffset = -this.time * 28;
+      ctx.lineDashOffset = -this.time * (20 + flowMag * 180) * flowDir;
       for (const p of paths) {
         ctx.beginPath();
         ctx.moveTo(p[0][0], p[0][1]);
@@ -501,14 +526,16 @@
         ctx.restore();
 
         // Valve label + state badge
-        ctx.fillStyle = v.isOpen ? "#5eead4" : isHovered ? "#fff1d6" : "#aeb8d4";
+        const stateText = v.flowLevel === 2 ? "HIGH 100%" : v.flowLevel === 1 ? "LOW 40%" : "SHUT";
+        const stateColor = v.flowLevel === 2 ? "#5eead4" : v.flowLevel === 1 ? "#fbbf24" : "#8e99b5";
+        ctx.fillStyle = v.isOpen ? stateColor : isHovered ? "#fff1d6" : "#aeb8d4";
         ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
         ctx.textAlign = "center";
         ctx.fillText(`${v.label} [${v.keyHint}]`, 0, v.r + 16);
 
-        ctx.fillStyle = v.isOpen ? "#5eead4" : "#8e99b5";
+        ctx.fillStyle = stateColor;
         ctx.font = "600 8px ui-monospace, SFMono-Regular, Menlo, monospace";
-        ctx.fillText(v.isOpen ? "OPEN" : "SHUT", 0, v.r + 27);
+        ctx.fillText(stateText, 0, v.r + 27);
 
         ctx.restore();
       }
