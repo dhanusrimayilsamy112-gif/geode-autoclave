@@ -83,6 +83,9 @@
       };
       this.gameState = "PLAYING"; // "PLAYING" | "WIN" | "LOSE"
       this.endReason = "";
+      this.shiftTimer = 11; // seconds until next rapid repositioning surge
+      this.activeSurgeNode = null;
+      this.surgeDuration = 0;
     }
 
     setPointer(x, y) {
@@ -188,6 +191,9 @@
       this.hud.systemState = "STABLE";
       this.gameState = "PLAYING";
       this.endReason = "";
+      this.shiftTimer = 11;
+      this.activeSurgeNode = null;
+      this.surgeDuration = 0;
       this._showFeedback("SYSTEM RESET");
     }
 
@@ -228,6 +234,24 @@
           if (p.life >= p.maxLife) this.steamPuffs.splice(i, 1);
         }
         return;
+      }
+
+      // Rapid repositioning event cycle: periodic pressure surges force quick valve changes
+      if (this.surgeDuration > 0) {
+        this.surgeDuration = Math.max(0, this.surgeDuration - dt);
+        if (this.surgeDuration === 0) {
+          this.activeSurgeNode = null;
+        }
+      } else {
+        this.shiftTimer -= dt;
+        if (this.shiftTimer <= 0) {
+          const target = this.nodes[Math.floor(Math.random() * this.nodes.length)];
+          this.activeSurgeNode = target.id;
+          this.surgeDuration = 5.5;
+          this.shiftTimer = 12;
+          target.pulseTimer = 0.6;
+          this._showFeedback(`SURGE ON ${target.label}! REPOSITION VALVES`);
+        }
       }
 
       // Passive pressure buildup vs valve venting & cross-node steam transfer
@@ -278,7 +302,8 @@
       let minPressure = 1;
       for (const n of this.nodes) {
         const prev = n.pressure;
-        const buildup = n.sealed ? 0.032 : -0.055;
+        const surgeBoost = this.activeSurgeNode === n.id ? 0.055 : 0;
+        const buildup = (n.sealed ? 0.032 : -0.055) + surgeBoost;
         const delta = buildup - venting[n.id];
         n.pressure = Math.max(0.08, Math.min(0.98, n.pressure + delta * dt));
         n.pressureDelta = dt > 0 ? ((n.pressure - prev) / dt) * 100 : 0; // PSI/sec
