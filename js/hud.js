@@ -17,14 +17,15 @@
 
     _drawEndOverlay(ctx, layout) {
       const isWin = layout.gameState === "WIN";
+      const isLevel1Win = isWin && layout.currentLevel === 1;
       const accent = isWin ? "#5eead4" : "#ff6b6b";
 
       ctx.save();
-      ctx.fillStyle = "rgba(4, 6, 12, 0.72)";
+      ctx.fillStyle = "rgba(4, 6, 12, 0.78)";
       ctx.fillRect(0, 0, this.width, this.height);
 
-      const cardW = 420;
-      const cardH = 186;
+      const cardW = 460;
+      const cardH = 212;
       const x = (this.width - cardW) * 0.5;
       const y = (this.height - cardH) * 0.5;
 
@@ -39,21 +40,33 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
+      const title = isLevel1Win
+        ? "LEVEL 1 COMPLETE"
+        : isWin
+        ? "ALL LEVELS COMPLETE!"
+        : `LEVEL ${layout.currentLevel} FAILED`;
+
       ctx.fillStyle = accent;
       ctx.font = "800 26px system-ui, -apple-system, sans-serif";
-      ctx.fillText(isWin ? "VICTORY" : "CONTAINMENT FAILURE", this.width * 0.5, y + 54);
+      ctx.fillText(title, this.width * 0.5, y + 52);
 
       ctx.fillStyle = "#e2e8f5";
       ctx.font = "500 14px system-ui, -apple-system, sans-serif";
-      ctx.fillText(layout.endReason, this.width * 0.5, y + 96);
+      ctx.fillText(layout.endReason, this.width * 0.5, y + 92);
 
-      ctx.fillStyle = "#98a2bd";
+      ctx.fillStyle = "#b8c2db";
       ctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillText(
-        `INTEGRITY: ${Math.round(layout.hud.integrity)}%   ·   PRESS [R] OR CLICK TO RESTART`,
-        this.width * 0.5,
-        y + 142
-      );
+      ctx.fillText(`INTEGRITY REMAINING: ${Math.round(layout.hud.integrity)}%`, this.width * 0.5, y + 124);
+
+      const primaryPrompt = isLevel1Win
+        ? "[ENTER / CLICK] NEXT: LEVEL 2   ·   [R] REPLAY"
+        : isWin
+        ? "[ENTER / CLICK] PLAY AGAIN   ·   [R] RESTART LVL 2"
+        : `[R / CLICK] RESTART LEVEL ${layout.currentLevel}`;
+
+      ctx.fillStyle = accent;
+      ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(primaryPrompt, this.width * 0.5, y + 166);
 
       ctx.restore();
     }

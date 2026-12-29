@@ -75,6 +75,22 @@
       return;
     }
 
+    if (layout.gameState !== "PLAYING") {
+      if (key === "enter" || (key === " " && layout.gameState === "WIN")) {
+        event.preventDefault();
+        if (layout.gameState === "WIN") {
+          layout.loadLevel(layout.currentLevel === 1 ? 2 : 1);
+        } else {
+          layout.reset();
+        }
+        return;
+      }
+      if (key === "r") {
+        layout.reset();
+        return;
+      }
+    }
+
     if (key === "1" || key === "q") {
       layout.toggleValve("valve-left");
     } else if (key === "2" || key === "w" || key === " ") {
@@ -113,7 +129,11 @@
     canvas.addEventListener("click", (event) => {
       audio.unlock();
       if (layout.gameState !== "PLAYING") {
-        layout.reset();
+        if (layout.gameState === "WIN") {
+          layout.loadLevel(layout.currentLevel === 1 ? 2 : 1);
+        } else {
+          layout.reset();
+        }
         return;
       }
       const { x, y } = getPointerCoords(event);
