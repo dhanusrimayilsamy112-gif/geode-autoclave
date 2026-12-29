@@ -10,6 +10,52 @@
     render(ctx, layout) {
       this._drawTopPanel(ctx, layout);
       this._drawInstructionBar(ctx);
+      if (layout.gameState !== "PLAYING") {
+        this._drawEndOverlay(ctx, layout);
+      }
+    }
+
+    _drawEndOverlay(ctx, layout) {
+      const isWin = layout.gameState === "WIN";
+      const accent = isWin ? "#5eead4" : "#ff6b6b";
+
+      ctx.save();
+      ctx.fillStyle = "rgba(4, 6, 12, 0.72)";
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      const cardW = 420;
+      const cardH = 186;
+      const x = (this.width - cardW) * 0.5;
+      const y = (this.height - cardH) * 0.5;
+
+      ctx.fillStyle = "rgba(14, 18, 30, 0.96)";
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, cardW, cardH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      ctx.fillStyle = accent;
+      ctx.font = "800 26px system-ui, -apple-system, sans-serif";
+      ctx.fillText(isWin ? "VICTORY" : "CONTAINMENT FAILURE", this.width * 0.5, y + 54);
+
+      ctx.fillStyle = "#e2e8f5";
+      ctx.font = "500 14px system-ui, -apple-system, sans-serif";
+      ctx.fillText(layout.endReason, this.width * 0.5, y + 96);
+
+      ctx.fillStyle = "#98a2bd";
+      ctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(
+        `INTEGRITY: ${Math.round(layout.hud.integrity)}%   ·   PRESS [R] OR CLICK TO RESTART`,
+        this.width * 0.5,
+        y + 142
+      );
+
+      ctx.restore();
     }
 
     _drawTopPanel(ctx, layout) {

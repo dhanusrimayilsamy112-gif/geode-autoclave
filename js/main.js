@@ -90,6 +90,10 @@
       canvas.style.cursor = layout.hovered || facets.hovered ? "pointer" : "default";
     });
     canvas.addEventListener("click", (event) => {
+      if (layout.gameState !== "PLAYING") {
+        layout.reset();
+        return;
+      }
       const { x, y } = getPointerCoords(event);
       if (!facets.handleClick(x, y)) {
         layout.handleClick(x, y);

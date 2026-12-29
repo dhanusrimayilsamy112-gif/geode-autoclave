@@ -65,6 +65,8 @@
         cycle: "01 / 04",
         systemState: "STABLE",
       };
+      this.gameState = "PLAYING"; // "PLAYING" | "WIN" | "LOSE"
+      this.endReason = "";
     }
 
     setPointer(x, y) {
@@ -142,8 +144,10 @@
 
     reset() {
       this.nodes[0].pressure = 0.44;
+      this.nodes[0].pressureDelta = 0;
       this.nodes[0].sealed = true;
       this.nodes[1].pressure = 0.56;
+      this.nodes[1].pressureDelta = 0;
       this.nodes[1].sealed = true;
       for (const v of this.valves) {
         v.flowLevel = 0;
@@ -155,6 +159,10 @@
         t.sterilized = false;
       }
       this.steamFlowRate = 0;
+      this.hud.integrity = 100;
+      this.hud.systemState = "STABLE";
+      this.gameState = "PLAYING";
+      this.endReason = "";
       this._showFeedback("SYSTEM RESET");
     }
 
@@ -182,6 +190,19 @@
 
       if (this.feedbackTimer > 0) {
         this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
+      }
+
+      if (this.gameState !== "PLAYING") {
+        // Keep ambient steam puffs fading cleanly on end screen
+        for (let i = this.steamPuffs.length - 1; i >= 0; i--) {
+          const p = this.steamPuffs[i];
+          p.life += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.r += 14 * dt;
+          if (p.life >= p.maxLife) this.steamPuffs.splice(i, 1);
+        }
+        return;
       }
 
       // Passive pressure buildup vs valve venting & cross-node steam transfer
@@ -233,12 +254,28 @@
 
       if (maxPressure > 0.9 || minPressure < 0.12) {
         this.hud.systemState = "CRITICAL";
+        this.hud.integrity = Math.max(0, this.hud.integrity - dt * 18);
       } else if (maxPressure > this.pressureLimits.maxSafe) {
         this.hud.systemState = "HIGH PSI";
+        this.hud.integrity = Math.max(0, this.hud.integrity - dt * 6);
       } else if (minPressure < this.pressureLimits.minSafe) {
         this.hud.systemState = "LOW PSI";
+        this.hud.integrity = Math.max(0, this.hud.integrity - dt * 4);
       } else {
         this.hud.systemState = "STABLE";
+        this.hud.integrity = Math.min(100, this.hud.integrity + dt * 2.5);
+      }
+
+      // Check lose conditions
+      if (maxPressure >= 0.96) {
+        this.gameState = "LOSE";
+        this.endReason = "Overpressure rupture — pressure exceeded 96 PSI.";
+        return;
+      }
+      if (this.hud.integrity <= 0) {
+        this.gameState = "LOSE";
+        this.endReason = "Chamber integrity lost — objective failed.";
+        return;
       }
 
       // Update tray sterilization progress when parent node maintains safe pressure while sealed
@@ -266,6 +303,13 @@
           t.progress = Math.max(0, t.progress - dt * 0.04);
         }
       }
+      // Check win condition: all trays sterilized safely
+      if (this.trays.every((t) => t.sterilized)) {
+        this.gameState = "WIN";
+        this.endReason = "All 4 trays sterilized safely!";
+        return;
+      }
+
       for (let i = this.steamPuffs.length - 1; i >= 0; i--) {
         const p = this.steamPuffs[i];
         p.life += dt;
