@@ -20,9 +20,9 @@
         {
           id: "node-a",
           label: "NODE A",
-          x: 270,
-          y: 262,
-          radius: 76,
+          x: 240,
+          y: 256,
+          radius: 70,
           pressure: 0.44,
           pressureDelta: 0,
           temp: 128,
@@ -33,9 +33,9 @@
         {
           id: "node-b",
           label: "NODE B",
-          x: 690,
-          y: 262,
-          radius: 76,
+          x: 720,
+          y: 256,
+          radius: 70,
           pressure: 0.56,
           pressureDelta: 0,
           temp: 134,
@@ -43,21 +43,37 @@
           pulseTimer: 0,
           accent: "#49c9c0",
         },
+        {
+          id: "node-c",
+          label: "NODE C",
+          x: 480,
+          y: 356,
+          radius: 56,
+          pressure: 0.5,
+          pressureDelta: 0,
+          temp: 131,
+          sealed: true,
+          pulseTimer: 0,
+          accent: "#ff9c4a",
+        },
       ];
 
       this.valves = [
-        { id: "valve-left", label: "V-1", keyHint: "1/Q", x: 396, y: 262, r: 22, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-a"] },
-        { id: "valve-center", label: "RELIEF", keyHint: "2/W", x: 480, y: 190, r: 20, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-a", "node-b"] },
-        { id: "valve-right", label: "V-2", keyHint: "3/E", x: 564, y: 262, r: 22, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-b"] },
+        { id: "valve-left", label: "V-1", keyHint: "1/Q", x: 376, y: 256, r: 21, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-a"] },
+        { id: "valve-center", label: "RELIEF", keyHint: "2/W", x: 480, y: 186, r: 19, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-a", "node-b", "node-c"] },
+        { id: "valve-right", label: "V-2", keyHint: "3/E", x: 584, y: 256, r: 21, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-b"] },
+        { id: "valve-bottom", label: "V-3", keyHint: "4/S", x: 480, y: 294, r: 18, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-c"] },
       ];
 
       this.steamFlowRate = 0; // positive: Node A -> Node B, negative: Node B -> Node A
 
       this.trays = [
-        { id: "tray-1", label: "TRAY 01", nodeId: "node-a", x: 184, y: 374, w: 80, h: 48, status: "SEALED", color: "#9a63ff", progress: 0, requiredDuration: 6, sterilized: false },
-        { id: "tray-2", label: "TRAY 02", nodeId: "node-a", x: 276, y: 374, w: 80, h: 48, status: "SEALED", color: "#b688ff", progress: 0, requiredDuration: 8, sterilized: false },
-        { id: "tray-3", label: "TRAY 03", nodeId: "node-b", x: 604, y: 374, w: 80, h: 48, status: "SEALED", color: "#49c9c0", progress: 0, requiredDuration: 7, sterilized: false },
-        { id: "tray-4", label: "TRAY 04", nodeId: "node-b", x: 696, y: 374, w: 80, h: 48, status: "SEALED", color: "#ff9c4a", progress: 0, requiredDuration: 9, sterilized: false },
+        { id: "tray-1", label: "TRAY 01", nodeId: "node-a", x: 158, y: 376, w: 76, h: 46, status: "SEALED", color: "#9a63ff", progress: 0, requiredDuration: 6, sterilized: false },
+        { id: "tray-2", label: "TRAY 02", nodeId: "node-a", x: 244, y: 376, w: 76, h: 46, status: "SEALED", color: "#b688ff", progress: 0, requiredDuration: 8, sterilized: false },
+        { id: "tray-3", label: "TRAY 03", nodeId: "node-b", x: 638, y: 376, w: 76, h: 46, status: "SEALED", color: "#49c9c0", progress: 0, requiredDuration: 7, sterilized: false },
+        { id: "tray-4", label: "TRAY 04", nodeId: "node-b", x: 724, y: 376, w: 76, h: 46, status: "SEALED", color: "#ff9c4a", progress: 0, requiredDuration: 9, sterilized: false },
+        { id: "tray-5", label: "TRAY 05", nodeId: "node-c", x: 356, y: 428, w: 76, h: 46, status: "SEALED", color: "#fbbf24", progress: 0, requiredDuration: 7, sterilized: false },
+        { id: "tray-6", label: "TRAY 06", nodeId: "node-c", x: 528, y: 428, w: 76, h: 46, status: "SEALED", color: "#f97316", progress: 0, requiredDuration: 8, sterilized: false },
       ];
 
       this.hud = {
@@ -72,6 +88,9 @@
     setPointer(x, y) {
       this.hovered = null;
 
+      this.nodes[2].pressure = 0.5;
+      this.nodes[2].pressureDelta = 0;
+      this.nodes[2].sealed = true;
       for (const v of this.valves) {
         if (Math.hypot(x - v.x, y - v.y) <= v.r + 6) {
           this.hovered = v.id;
@@ -95,6 +114,9 @@
     }
 
     handleClick(x, y) {
+      this.nodes[2].pressure = 0.5;
+      this.nodes[2].pressureDelta = 0;
+      this.nodes[2].sealed = true;
       for (const v of this.valves) {
         if (Math.hypot(x - v.x, y - v.y) <= v.r + 6) {
           this.toggleValve(v.id);
@@ -149,6 +171,9 @@
       this.nodes[1].pressure = 0.56;
       this.nodes[1].pressureDelta = 0;
       this.nodes[1].sealed = true;
+      this.nodes[2].pressure = 0.5;
+      this.nodes[2].pressureDelta = 0;
+      this.nodes[2].sealed = true;
       for (const v of this.valves) {
         v.flowLevel = 0;
         v.isOpen = false;
@@ -212,6 +237,9 @@
       const vRight = this.valves[2];
 
       const venting = { "node-a": 0, "node-b": 0 };
+      this.nodes[2].pressure = 0.5;
+      this.nodes[2].pressureDelta = 0;
+      this.nodes[2].sealed = true;
       for (const v of this.valves) {
         const targetFactor = flowMultipliers[v.flowLevel];
         const spinSpeed = v.flowLevel === 2 ? 4.2 : v.flowLevel === 1 ? 1.8 : v.id === this.hovered ? 0.9 : 0.04;
@@ -226,15 +254,25 @@
         }
       }
 
-      // Cross-node equalization flow between Node A and Node B
+      // Cross-node equalization flow between all 3 connected nodes
       const bridgeFactor = Math.min(flowMultipliers[vLeft.flowLevel], flowMultipliers[vRight.flowLevel]);
       const reliefBoost = flowMultipliers[vRelief.flowLevel] * 0.35;
       const effectiveBridge = Math.min(1.2, bridgeFactor + reliefBoost);
-      const diff = this.nodes[0].pressure - this.nodes[1].pressure;
-      this.steamFlowRate = diff * effectiveBridge * 0.42;
+      const diffAB = this.nodes[0].pressure - this.nodes[1].pressure;
+      this.steamFlowRate = diffAB * effectiveBridge * 0.42;
 
       this.nodes[0].pressure -= this.steamFlowRate * dt;
       this.nodes[1].pressure += this.steamFlowRate * dt;
+
+      const vBottom = this.valves[3];
+      if (vBottom && vBottom.flowLevel > 0) {
+        const cFlow = flowMultipliers[vBottom.flowLevel] * 0.25;
+        const avgAB = (this.nodes[0].pressure + this.nodes[1].pressure) * 0.5;
+        const transferC = (avgAB - this.nodes[2].pressure) * cFlow;
+        this.nodes[2].pressure += transferC * dt;
+        this.nodes[0].pressure -= transferC * 0.5 * dt;
+        this.nodes[1].pressure -= transferC * 0.5 * dt;
+      }
 
       let maxPressure = 0;
       let minPressure = 1;
@@ -306,7 +344,7 @@
       // Check win condition: all trays sterilized safely
       if (this.trays.every((t) => t.sterilized)) {
         this.gameState = "WIN";
-        this.endReason = "All 4 trays sterilized safely!";
+        this.endReason = `All ${this.trays.length} trays sterilized safely!`;
         return;
       }
 
@@ -377,30 +415,44 @@
       const paths = [
         // Main horizontal conduit between Node A and Node B
         [
-          [270, 262],
-          [690, 262],
+          [240, 256],
+          [720, 256],
         ],
         // Center relief riser
         [
-          [480, 262],
-          [480, 190],
+          [480, 256],
+          [480, 186],
+        ],
+        // Lower conduit to Node C
+        [
+          [480, 256],
+          [480, 356],
         ],
         // Drop feeds to tray racks
         [
-          [224, 332],
-          [224, 374],
+          [196, 322],
+          [196, 376],
         ],
         [
-          [316, 332],
-          [316, 374],
+          [282, 322],
+          [282, 376],
         ],
         [
-          [644, 332],
-          [644, 374],
+          [676, 322],
+          [676, 376],
         ],
         [
-          [736, 332],
-          [736, 374],
+          [762, 322],
+          [762, 376],
+        ],
+        // Node C feeds to Tray 05 & 06
+        [
+          [424, 386],
+          [394, 428],
+        ],
+        [
+          [536, 386],
+          [566, 428],
         ],
       ];
 
@@ -598,6 +650,9 @@
     }
 
     _drawValves(ctx) {
+      this.nodes[2].pressure = 0.5;
+      this.nodes[2].pressureDelta = 0;
+      this.nodes[2].sealed = true;
       for (const v of this.valves) {
         const isHovered = this.hovered === v.id;
         ctx.save();

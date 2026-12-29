@@ -73,27 +73,32 @@
       ctx.fill();
       ctx.stroke();
 
-      // Section 1: Pressure Levels (left)
-      const pX = pad + 14;
-      this._drawPressureBar(ctx, layout.nodes[0], layout.pressureLimits, pX, y + 12, 132);
-      this._drawPressureBar(ctx, layout.nodes[1], layout.pressureLimits, pX, y + 36, 132);
+      // Section 1: Pressure Levels (left, 3 nodes)
+      const pX = pad + 12;
+      this._drawPressureBar(ctx, layout.nodes[0], layout.pressureLimits, pX, y + 6, 128);
+      this._drawPressureBar(ctx, layout.nodes[1], layout.pressureLimits, pX, y + 24, 128);
+      if (layout.nodes[2]) {
+        this._drawPressureBar(ctx, layout.nodes[2], layout.pressureLimits, pX, y + 42, 128);
+      }
 
       // Divider
-      this._drawDivider(ctx, pad + 216, y + 10, h - 20);
+      this._drawDivider(ctx, pad + 196, y + 10, h - 20);
 
-      // Section 2: Tray Sterilization Status (center-left)
-      const tX = pad + 230;
+      // Section 2: Tray Sterilization Status (center-left, up to 6 trays in 2 rows)
+      const tX = pad + 208;
       ctx.fillStyle = "#8e99b5";
       ctx.font = "700 9px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText("TRAY STERILIZATION", tX, y + 15);
+      ctx.fillText("TRAY STERILIZATION", tX, y + 12);
 
-      const chipW = 76;
-      const chipH = 24;
+      const chipW = 70;
+      const chipH = 18;
       layout.trays.forEach((t, i) => {
-        const cx = tX + i * (chipW + 8);
-        const cy = y + 26;
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        const cx = tX + col * (chipW + 6);
+        const cy = y + 20 + row * (chipH + 4);
         const done = t.sterilized;
         const active = t.status === "ACTIVE";
         ctx.fillStyle = done
@@ -109,26 +114,26 @@
         ctx.stroke();
 
         ctx.fillStyle = done ? "#5eead4" : active ? "#fbbf24" : "#b8c2db";
-        ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.font = "700 8.5px ui-monospace, SFMono-Regular, Menlo, monospace";
         ctx.textAlign = "center";
         const label = done ? "STERILE" : `${Math.round(t.progress * 100)}%`;
-        ctx.fillText(`T${i + 1}: ${label}`, cx + chipW * 0.5, cy + chipH * 0.5 + 0.5);
+        ctx.fillText(`T${i + 1}:${label}`, cx + chipW * 0.5, cy + chipH * 0.5 + 0.5);
       });
 
       // Divider
-      this._drawDivider(ctx, pad + 576, y + 10, h - 20);
+      this._drawDivider(ctx, pad + 444, y + 10, h - 20);
 
-      // Section 3: Valves Status (right)
-      const vX = pad + 590;
+      // Section 3: Valves Status (right, 4 valves)
+      const vX = pad + 456;
       ctx.fillStyle = "#8e99b5";
       ctx.font = "700 9px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("VALVES STATUS", vX, y + 15);
+      ctx.fillText("VALVES STATUS", vX, y + 12);
 
       const vChipW = 68;
-      const vChipH = 24;
+      const vChipH = 22;
       layout.valves.forEach((v, i) => {
-        const vx = vX + i * (vChipW + 8);
+        const vx = vX + i * (vChipW + 6);
         const vy = y + 26;
         const levelColor = v.flowLevel === 2 ? "#5eead4" : v.flowLevel === 1 ? "#fbbf24" : "#e3a69d";
         const bgColor =
@@ -147,11 +152,11 @@
         ctx.stroke();
 
         ctx.fillStyle = levelColor;
-        ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.font = "700 8.5px ui-monospace, SFMono-Regular, Menlo, monospace";
         ctx.textAlign = "center";
         const shortLabel = v.id === "valve-center" ? "RLF" : v.label;
         const stateText = v.flowLevel === 2 ? "100%" : v.flowLevel === 1 ? "40%" : "SHUT";
-        ctx.fillText(`${shortLabel}: ${stateText}`, vx + vChipW * 0.5, vy + vChipH * 0.5 + 0.5);
+        ctx.fillText(`${shortLabel}:${stateText}`, vx + vChipW * 0.5, vy + vChipH * 0.5 + 0.5);
       });
 
       // Overall System State pill (far right)

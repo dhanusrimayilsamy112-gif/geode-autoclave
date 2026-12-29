@@ -68,10 +68,14 @@
       layout.toggleValve("valve-center");
     } else if (key === "3" || key === "e") {
       layout.toggleValve("valve-right");
+    } else if (key === "4" || key === "s") {
+      layout.toggleValve("valve-bottom");
     } else if (key === "a" || key === "arrowleft") {
       layout.interactNode("node-a");
     } else if (key === "d" || key === "arrowright") {
       layout.interactNode("node-b");
+    } else if (key === "c" || key === "arrowdown") {
+      layout.interactNode("node-c");
     } else if (key === "f") {
       facets.rotateAll();
     } else if (key === "r") {
