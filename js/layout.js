@@ -11,6 +11,11 @@
       this.feedbackText = "";
       this.feedbackTimer = 0;
 
+      this.pressureLimits = {
+        minSafe: 0.25, // 25 PSI
+        maxSafe: 0.78, // 78 PSI
+      };
+
       this.nodes = [
         {
           id: "node-a",
@@ -19,7 +24,7 @@
           y: 262,
           radius: 76,
           pressure: 0.44,
-          targetPressure: 0.44,
+          pressureDelta: 0,
           temp: 128,
           sealed: true,
           pulseTimer: 0,
@@ -32,7 +37,7 @@
           y: 262,
           radius: 76,
           pressure: 0.56,
-          targetPressure: 0.56,
+          pressureDelta: 0,
           temp: 134,
           sealed: true,
           pulseTimer: 0,
@@ -209,19 +214,30 @@
       this.nodes[1].pressure += this.steamFlowRate * dt;
 
       let maxPressure = 0;
+      let minPressure = 1;
       for (const n of this.nodes) {
+        const prev = n.pressure;
         const buildup = n.sealed ? 0.032 : -0.055;
         const delta = buildup - venting[n.id];
         n.pressure = Math.max(0.08, Math.min(0.98, n.pressure + delta * dt));
+        n.pressureDelta = dt > 0 ? ((n.pressure - prev) / dt) * 100 : 0; // PSI/sec
         n.temp = Math.round(105 + n.pressure * 68);
         if (n.pulseTimer > 0) {
           n.pulseTimer = Math.max(0, n.pulseTimer - dt);
         }
         if (n.pressure > maxPressure) maxPressure = n.pressure;
+        if (n.pressure < minPressure) minPressure = n.pressure;
       }
 
-      this.hud.systemState =
-        maxPressure > 0.8 ? "HIGH PSI" : maxPressure < 0.2 ? "LOW PSI" : "STABLE";
+      if (maxPressure > 0.9 || minPressure < 0.12) {
+        this.hud.systemState = "CRITICAL";
+      } else if (maxPressure > this.pressureLimits.maxSafe) {
+        this.hud.systemState = "HIGH PSI";
+      } else if (minPressure < this.pressureLimits.minSafe) {
+        this.hud.systemState = "LOW PSI";
+      } else {
+        this.hud.systemState = "STABLE";
+      }
 
       // Update steam particles
       for (let i = this.steamPuffs.length - 1; i >= 0; i--) {
@@ -445,20 +461,47 @@
         ctx.lineWidth = 1.6;
         ctx.stroke();
 
-        // Pressure arc gauge around the chamber
+        // Pressure arc gauge around the chamber with safe limit ticks
         const startAngle = Math.PI * 0.75;
         const sweep = Math.PI * 1.5;
+        const isHigh = n.pressure > this.pressureLimits.maxSafe;
+        const isLow = n.pressure < this.pressureLimits.minSafe;
+        const gaugeColor = isHigh ? "#ff6b6b" : isLow ? "#fbbf24" : n.accent;
+
         ctx.beginPath();
         ctx.arc(0, 0, n.radius - 12, startAngle, startAngle + sweep);
         ctx.strokeStyle = "rgba(255,255,255,0.12)";
         ctx.lineWidth = 4;
         ctx.stroke();
 
+        // Safe zone arc highlight
+        ctx.beginPath();
+        ctx.arc(
+          0,
+          0,
+          n.radius - 12,
+          startAngle + sweep * this.pressureLimits.minSafe,
+          startAngle + sweep * this.pressureLimits.maxSafe
+        );
+        ctx.strokeStyle = "rgba(94, 234, 212, 0.25)";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+
         ctx.beginPath();
         ctx.arc(0, 0, n.radius - 12, startAngle, startAngle + sweep * n.pressure);
-        ctx.strokeStyle = n.pressure > 0.75 ? "#ff6b6b" : n.accent;
+        ctx.strokeStyle = gaugeColor;
         ctx.lineWidth = 4;
         ctx.stroke();
+
+        // Warning pulse ring when outside safe limits
+        if (isHigh || isLow) {
+          const warnPulse = 0.35 + 0.4 * Math.sin(this.time * 8);
+          ctx.beginPath();
+          ctx.arc(0, 0, n.radius + 5, 0, Math.PI * 2);
+          ctx.strokeStyle = isHigh ? `rgba(255, 107, 107, ${warnPulse})` : `rgba(251, 191, 36, ${warnPulse})`;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
 
         // Node label plate above
         ctx.fillStyle = "#121521";

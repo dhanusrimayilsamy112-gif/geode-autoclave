@@ -29,8 +29,8 @@
 
       // Section 1: Pressure Levels (left)
       const pX = pad + 14;
-      this._drawPressureBar(ctx, layout.nodes[0], pX, y + 12, 132);
-      this._drawPressureBar(ctx, layout.nodes[1], pX, y + 36, 132);
+      this._drawPressureBar(ctx, layout.nodes[0], layout.pressureLimits, pX, y + 12, 132);
+      this._drawPressureBar(ctx, layout.nodes[1], layout.pressureLimits, pX, y + 36, 132);
 
       // Divider
       this._drawDivider(ctx, pad + 216, y + 10, h - 20);
@@ -126,10 +126,11 @@
       ctx.restore();
     }
 
-    _drawPressureBar(ctx, node, x, y, barW) {
+    _drawPressureBar(ctx, node, limits, x, y, barW) {
       const psi = Math.round(node.pressure * 100);
-      const fillColor =
-        node.pressure > 0.8 ? "#ff6b6b" : node.pressure < 0.2 ? "#fbbf24" : node.accent;
+      const isHigh = node.pressure > limits.maxSafe;
+      const isLow = node.pressure < limits.minSafe;
+      const fillColor = isHigh ? "#ff6b6b" : isLow ? "#fbbf24" : node.accent;
 
       ctx.fillStyle = "#b8c2db";
       ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -144,15 +145,28 @@
       ctx.roundRect(trackX, y + 1, trackW, 10, 3);
       ctx.fill();
 
+      // Safe zone band highlight
+      const minX = trackX + trackW * limits.minSafe;
+      const maxX = trackX + trackW * limits.maxSafe;
+      ctx.fillStyle = "rgba(94, 234, 212, 0.16)";
+      ctx.fillRect(minX, y + 1, maxX - minX, 10);
+
+      // Current pressure fill
       ctx.fillStyle = fillColor;
       ctx.beginPath();
       ctx.roundRect(trackX, y + 1, Math.max(4, trackW * node.pressure), 10, 3);
       ctx.fill();
 
-      ctx.fillStyle = "#eef1f7";
+      // Min / Max safe limit markers
+      ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+      ctx.fillRect(minX - 0.5, y - 1, 1.5, 14);
+      ctx.fillRect(maxX - 0.5, y - 1, 1.5, 14);
+
+      const arrow = node.pressureDelta > 0.4 ? "▲" : node.pressureDelta < -0.4 ? "▼" : "•";
+      ctx.fillStyle = isHigh ? "#ff6b6b" : isLow ? "#fbbf24" : "#eef1f7";
       ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.textAlign = "left";
-      ctx.fillText(`${psi} PSI`, trackX + trackW + 8, y + 6);
+      ctx.fillText(`${psi}${arrow}`, trackX + trackW + 6, y + 6);
     }
 
     _drawDivider(ctx, x, y, h) {
