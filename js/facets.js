@@ -175,7 +175,7 @@
         }
 
         // Check collision between moving steam packet and active resonant crystal hazards
-        if (hazards && hazards.shards) {
+        if (hazards && hazards.enabled && hazards.shards) {
           for (const s of hazards.shards) {
             const dist = Math.hypot(p.x - s.x, p.y - s.y);
             if (dist <= s.radius + 4) {

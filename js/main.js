@@ -201,6 +201,7 @@
     });
     canvas.addEventListener("click", (event) => {
       audio.unlock();
+      if (layout.paused) return;
       if (layout.gameState !== "PLAYING") {
         if (layout.gameState === "WIN") {
           layout.loadLevel(layout.currentLevel === 1 ? 2 : 1);
