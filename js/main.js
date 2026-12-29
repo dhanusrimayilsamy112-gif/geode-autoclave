@@ -8,6 +8,7 @@
   const ctx = canvas.getContext("2d");
   const environment = new window.GeodeEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const layout = new window.GameLayout(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  const hud = new window.GameHUD(LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   const state = {
     elapsed: 0,
@@ -38,6 +39,7 @@
   function render() {
     environment.render(ctx);
     layout.render(ctx);
+    hud.render(ctx, layout);
   }
 
   function gameLoop(timestamp) {

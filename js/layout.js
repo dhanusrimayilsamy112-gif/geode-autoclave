@@ -220,9 +220,7 @@
       this._drawValves(ctx);
       this._drawSteamPuffs(ctx);
       this._drawTrays(ctx);
-      this._drawTopHUD(ctx);
       this._drawFeedbackToast(ctx);
-      this._drawBottomBar(ctx);
     }
 
     _drawSteamPuffs(ctx) {

@@ -1,0 +1,187 @@
+(() => {
+  "use strict";
+
+  class GameHUD {
+    constructor(width, height) {
+      this.width = width;
+      this.height = height;
+    }
+
+    render(ctx, layout) {
+      this._drawTopPanel(ctx, layout);
+      this._drawInstructionBar(ctx);
+    }
+
+    _drawTopPanel(ctx, layout) {
+      const pad = 18;
+      const y = 12;
+      const h = 62;
+      const totalW = this.width - pad * 2;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 13, 22, 0.88)";
+      ctx.strokeStyle = "rgba(125, 140, 185, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(pad, y, totalW, h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Section 1: Pressure Levels (left)
+      const pX = pad + 14;
+      this._drawPressureBar(ctx, layout.nodes[0], pX, y + 12, 132);
+      this._drawPressureBar(ctx, layout.nodes[1], pX, y + 36, 132);
+
+      // Divider
+      this._drawDivider(ctx, pad + 216, y + 10, h - 20);
+
+      // Section 2: Tray Sterilization Status (center-left)
+      const tX = pad + 230;
+      ctx.fillStyle = "#8e99b5";
+      ctx.font = "700 9px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("TRAY STERILIZATION", tX, y + 15);
+
+      const chipW = 76;
+      const chipH = 24;
+      layout.trays.forEach((t, i) => {
+        const cx = tX + i * (chipW + 8);
+        const cy = y + 26;
+        const checked = t.status === "CHECKED";
+        ctx.fillStyle = checked ? "rgba(73, 201, 192, 0.16)" : "rgba(42, 48, 68, 0.65)";
+        ctx.strokeStyle = checked ? "#5eead4" : "#4b5575";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(cx, cy, chipW, chipH, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = checked ? "#5eead4" : "#b8c2db";
+        ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`T${i + 1}: ${checked ? "READY" : "SEALED"}`, cx + chipW * 0.5, cy + chipH * 0.5 + 0.5);
+      });
+
+      // Divider
+      this._drawDivider(ctx, pad + 576, y + 10, h - 20);
+
+      // Section 3: Valves Status (right)
+      const vX = pad + 590;
+      ctx.fillStyle = "#8e99b5";
+      ctx.font = "700 9px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("VALVES STATUS", vX, y + 15);
+
+      const vChipW = 68;
+      const vChipH = 24;
+      layout.valves.forEach((v, i) => {
+        const vx = vX + i * (vChipW + 8);
+        const vy = y + 26;
+        ctx.fillStyle = v.isOpen ? "rgba(94, 234, 212, 0.18)" : "rgba(199, 78, 60, 0.14)";
+        ctx.strokeStyle = v.isOpen ? "#5eead4" : "#a85a4f";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(vx, vy, vChipW, vChipH, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = v.isOpen ? "#5eead4" : "#e3a69d";
+        ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        const shortLabel = v.id === "valve-center" ? "RLF" : v.label;
+        ctx.fillText(`${shortLabel}: ${v.isOpen ? "OPEN" : "SHUT"}`, vx + vChipW * 0.5, vy + vChipH * 0.5 + 0.5);
+      });
+
+      // Overall System State pill (far right)
+      const sX = pad + totalW - 86;
+      const stateColor =
+        layout.hud.systemState === "HIGH PSI"
+          ? "#ff6b6b"
+          : layout.hud.systemState === "LOW PSI"
+          ? "#fbbf24"
+          : "#5eead4";
+      ctx.fillStyle = "rgba(20, 24, 38, 0.9)";
+      ctx.strokeStyle = stateColor;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(sX, y + 16, 74, 30, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = stateColor;
+      ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(layout.hud.systemState, sX + 37, y + 31);
+
+      ctx.restore();
+    }
+
+    _drawPressureBar(ctx, node, x, y, barW) {
+      const psi = Math.round(node.pressure * 100);
+      const fillColor =
+        node.pressure > 0.8 ? "#ff6b6b" : node.pressure < 0.2 ? "#fbbf24" : node.accent;
+
+      ctx.fillStyle = "#b8c2db";
+      ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(node.label, x, y + 6);
+
+      const trackX = x + 48;
+      const trackW = barW - 48;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+      ctx.beginPath();
+      ctx.roundRect(trackX, y + 1, trackW, 10, 3);
+      ctx.fill();
+
+      ctx.fillStyle = fillColor;
+      ctx.beginPath();
+      ctx.roundRect(trackX, y + 1, Math.max(4, trackW * node.pressure), 10, 3);
+      ctx.fill();
+
+      ctx.fillStyle = "#eef1f7";
+      ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(`${psi} PSI`, trackX + trackW + 8, y + 6);
+    }
+
+    _drawDivider(ctx, x, y, h) {
+      ctx.strokeStyle = "rgba(125, 140, 185, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + h);
+      ctx.stroke();
+    }
+
+    _drawInstructionBar(ctx) {
+      const barW = 820;
+      const barH = 34;
+      const x = (this.width - barW) * 0.5;
+      const y = this.height - 46;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 13, 22, 0.85)";
+      ctx.strokeStyle = "rgba(125, 140, 185, 0.3)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, barW, barH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#d5dcef";
+      ctx.font = "500 11.5px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        "HOW TO PLAY:  Click or press [1/Q] V-1 · [2/W/Space] RELIEF · [3/E] V-2 to vent steam  |  [A/←] & [D/→] toggle nodes  |  Click trays to check  |  [R] Reset",
+        this.width * 0.5,
+        y + barH * 0.5
+      );
+      ctx.restore();
+    }
+  }
+
+  window.GameHUD = GameHUD;
+})();
