@@ -7,6 +7,7 @@
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
   const environment = new window.GeodeEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  const layout = new window.GameLayout(LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   const state = {
     elapsed: 0,
@@ -20,13 +21,23 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  function getPointerCoords(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * LOGICAL_WIDTH,
+      y: ((event.clientY - rect.top) / rect.height) * LOGICAL_HEIGHT,
+    };
+  }
+
   function update(dt) {
     state.elapsed += dt;
     environment.update(dt);
+    layout.update(dt);
   }
 
   function render() {
     environment.render(ctx);
+    layout.render(ctx);
   }
 
   function gameLoop(timestamp) {
@@ -44,6 +55,15 @@
   function init() {
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
+    canvas.addEventListener("mousemove", (event) => {
+      const { x, y } = getPointerCoords(event);
+      layout.setPointer(x, y);
+      canvas.style.cursor = layout.hovered ? "pointer" : "default";
+    });
+    canvas.addEventListener("mouseleave", () => {
+      layout.setPointer(-1, -1);
+      canvas.style.cursor = "default";
+    });
     requestAnimationFrame(gameLoop);
   }
 

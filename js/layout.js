@@ -1,0 +1,474 @@
+(() => {
+  "use strict";
+
+  class GameLayout {
+    constructor(width, height) {
+      this.width = width;
+      this.height = height;
+      this.time = 0;
+      this.hovered = null;
+
+      this.nodes = [
+        {
+          id: "node-a",
+          label: "NODE A",
+          x: 270,
+          y: 262,
+          radius: 76,
+          pressure: 0.42,
+          temp: 128,
+          sealed: true,
+          accent: "#9a63ff",
+        },
+        {
+          id: "node-b",
+          label: "NODE B",
+          x: 690,
+          y: 262,
+          radius: 76,
+          pressure: 0.58,
+          temp: 134,
+          sealed: true,
+          accent: "#49c9c0",
+        },
+      ];
+
+      this.valves = [
+        { id: "valve-left", label: "V-1", x: 396, y: 262, r: 22, angle: 0, open: 0.45 },
+        { id: "valve-center", label: "RELIEF", x: 480, y: 190, r: 20, angle: 0.3, open: 0.25 },
+        { id: "valve-right", label: "V-2", x: 564, y: 262, r: 22, angle: -0.2, open: 0.6 },
+      ];
+
+      this.trays = [
+        { id: "tray-1", label: "TRAY 01", nodeId: "node-a", x: 184, y: 374, w: 80, h: 48, status: "SEALED", color: "#9a63ff" },
+        { id: "tray-2", label: "TRAY 02", nodeId: "node-a", x: 276, y: 374, w: 80, h: 48, status: "SEALED", color: "#b688ff" },
+        { id: "tray-3", label: "TRAY 03", nodeId: "node-b", x: 604, y: 374, w: 80, h: 48, status: "SEALED", color: "#49c9c0" },
+        { id: "tray-4", label: "TRAY 04", nodeId: "node-b", x: 696, y: 374, w: 80, h: 48, status: "SEALED", color: "#ff9c4a" },
+      ];
+
+      this.hud = {
+        integrity: 100,
+        cycle: "01 / 04",
+        systemState: "STABLE",
+      };
+    }
+
+    setPointer(x, y) {
+      this.hovered = null;
+
+      for (const v of this.valves) {
+        if (Math.hypot(x - v.x, y - v.y) <= v.r + 6) {
+          this.hovered = v.id;
+          return;
+        }
+      }
+
+      for (const t of this.trays) {
+        if (x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h) {
+          this.hovered = t.id;
+          return;
+        }
+      }
+
+      for (const n of this.nodes) {
+        if (Math.hypot(x - n.x, y - n.y) <= n.radius) {
+          this.hovered = n.id;
+          return;
+        }
+      }
+    }
+
+    update(dt) {
+      this.time += dt;
+
+      // Gentle idle pressure breathing for visual life
+      this.nodes[0].pressure = 0.44 + Math.sin(this.time * 1.1) * 0.04;
+      this.nodes[1].pressure = 0.56 + Math.cos(this.time * 0.95) * 0.04;
+
+      for (const v of this.valves) {
+        v.angle += dt * (v.id === this.hovered ? 1.4 : 0.08);
+      }
+    }
+
+    render(ctx) {
+      this._drawPipes(ctx);
+      this._drawCenterManifold(ctx);
+      this._drawNodes(ctx);
+      this._drawValves(ctx);
+      this._drawTrays(ctx);
+      this._drawTopHUD(ctx);
+      this._drawBottomBar(ctx);
+    }
+
+    _drawPipes(ctx) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const paths = [
+        // Main horizontal conduit between Node A and Node B
+        [
+          [270, 262],
+          [690, 262],
+        ],
+        // Center relief riser
+        [
+          [480, 262],
+          [480, 190],
+        ],
+        // Drop feeds to tray racks
+        [
+          [224, 332],
+          [224, 374],
+        ],
+        [
+          [316, 332],
+          [316, 374],
+        ],
+        [
+          [644, 332],
+          [644, 374],
+        ],
+        [
+          [736, 332],
+          [736, 374],
+        ],
+      ];
+
+      // Outer iron casing
+      ctx.strokeStyle = "#1c202e";
+      ctx.lineWidth = 16;
+      for (const p of paths) {
+        ctx.beginPath();
+        ctx.moveTo(p[0][0], p[0][1]);
+        ctx.lineTo(p[1][0], p[1][1]);
+        ctx.stroke();
+      }
+
+      // Inner metallic highlight
+      ctx.strokeStyle = "#48516b";
+      ctx.lineWidth = 8;
+      for (const p of paths) {
+        ctx.beginPath();
+        ctx.moveTo(p[0][0], p[0][1]);
+        ctx.lineTo(p[1][0], p[1][1]);
+        ctx.stroke();
+      }
+
+      // Animated steam seam pulse
+      const pulse = 0.25 + 0.2 * Math.sin(this.time * 2.4);
+      ctx.strokeStyle = `rgba(180, 215, 255, ${pulse})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 12]);
+      ctx.lineDashOffset = -this.time * 28;
+      for (const p of paths) {
+        ctx.beginPath();
+        ctx.moveTo(p[0][0], p[0][1]);
+        ctx.lineTo(p[1][0], p[1][1]);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    _drawCenterManifold(ctx) {
+      const cx = 480;
+      const cy = 262;
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      ctx.fillStyle = "#1c2030";
+      ctx.strokeStyle = "#5a6380";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-28, -28, 56, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Core indicator
+      const pulse = 0.5 + 0.5 * Math.sin(this.time * 3);
+      ctx.fillStyle = `rgba(255, 156, 74, ${0.45 + pulse * 0.45})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#b8c2db";
+      ctx.font = "600 9px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("STEAM", 0, 42);
+
+      ctx.restore();
+    }
+
+    _drawNodes(ctx) {
+      for (const n of this.nodes) {
+        const isHovered = this.hovered === n.id;
+        ctx.save();
+        ctx.translate(n.x, n.y);
+
+        // Soft ambient glow behind node
+        const glow = ctx.createRadialGradient(0, 0, 18, 0, 0, n.radius + 34);
+        glow.addColorStop(0, `${n.accent}44`);
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, n.radius + 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer steel bezel
+        ctx.beginPath();
+        ctx.arc(0, 0, n.radius, 0, Math.PI * 2);
+        ctx.fillStyle = "#171b27";
+        ctx.fill();
+        ctx.lineWidth = isHovered ? 5 : 4;
+        ctx.strokeStyle = isHovered ? "#eef1f7" : "#555f7d";
+        ctx.stroke();
+
+        // Rivets around bezel
+        ctx.fillStyle = "#8a94b0";
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * (n.radius - 8), Math.sin(a) * (n.radius - 8), 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Inner glass chamber
+        const glass = ctx.createRadialGradient(-10, -14, 6, 0, 0, n.radius - 18);
+        glass.addColorStop(0, "#2c2848");
+        glass.addColorStop(0.6, "#131624");
+        glass.addColorStop(1, "#090b12");
+        ctx.beginPath();
+        ctx.arc(0, 0, n.radius - 18, 0, Math.PI * 2);
+        ctx.fillStyle = glass;
+        ctx.fill();
+
+        // Geode core crystal inside chamber
+        const pulse = 0.8 + 0.2 * Math.sin(this.time * 2.2 + n.x);
+        ctx.beginPath();
+        ctx.moveTo(0, -24);
+        ctx.lineTo(18, -4);
+        ctx.lineTo(11, 20);
+        ctx.lineTo(-14, 18);
+        ctx.lineTo(-20, -6);
+        ctx.closePath();
+        ctx.fillStyle = n.accent;
+        ctx.globalAlpha = 0.45 + pulse * 0.25;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = "#f2edff";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Pressure arc gauge around the chamber
+        const startAngle = Math.PI * 0.75;
+        const sweep = Math.PI * 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, n.radius - 12, startAngle, startAngle + sweep);
+        ctx.strokeStyle = "rgba(255,255,255,0.12)";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, n.radius - 12, startAngle, startAngle + sweep * n.pressure);
+        ctx.strokeStyle = n.pressure > 0.75 ? "#ff6b6b" : n.accent;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Node label plate above
+        ctx.fillStyle = "#121521";
+        ctx.strokeStyle = "#48516b";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(-42, -n.radius - 26, 84, 20, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#eef1f7";
+        ctx.font = "700 11px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(n.label, 0, -n.radius - 16);
+
+        // Temperature & PSI readout inside lower rim
+        ctx.fillStyle = "#cdd6eb";
+        ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillText(`${Math.round(n.pressure * 100)} PSI · ${n.temp}°C`, 0, n.radius + 16);
+
+        ctx.restore();
+      }
+    }
+
+    _drawValves(ctx) {
+      for (const v of this.valves) {
+        const isHovered = this.hovered === v.id;
+        ctx.save();
+        ctx.translate(v.x, v.y);
+
+        // Mounting plate
+        ctx.fillStyle = "#1a1e2b";
+        ctx.strokeStyle = isHovered ? "#ffe0a3" : "#4e5875";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, v.r + 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rotary wheel
+        ctx.save();
+        ctx.rotate(v.angle);
+        ctx.strokeStyle = isHovered ? "#ff8c66" : "#c74e3c";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, v.r - 3, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Spokes
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * (v.r - 3), Math.sin(a) * (v.r - 3));
+          ctx.stroke();
+        }
+
+        // Center nut
+        ctx.fillStyle = "#d9c29c";
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Valve label
+        ctx.fillStyle = isHovered ? "#fff1d6" : "#aeb8d4";
+        ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(v.label, 0, v.r + 18);
+
+        ctx.restore();
+      }
+    }
+
+    _drawTrays(ctx) {
+      for (const t of this.trays) {
+        const isHovered = this.hovered === t.id;
+        ctx.save();
+
+        // Steel containment tray
+        ctx.fillStyle = "#161a26";
+        ctx.strokeStyle = isHovered ? "#eef1f7" : "#495370";
+        ctx.lineWidth = isHovered ? 2.5 : 2;
+        ctx.beginPath();
+        ctx.roundRect(t.x, t.y, t.w, t.h, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glass window slot
+        ctx.fillStyle = "#0d1018";
+        ctx.beginPath();
+        ctx.roundRect(t.x + 8, t.y + 8, t.w - 16, 20, 3);
+        ctx.fill();
+
+        // Specimen shard inside sealed tray
+        ctx.fillStyle = t.color;
+        ctx.globalAlpha = 0.78;
+        ctx.beginPath();
+        ctx.moveTo(t.x + t.w * 0.5 - 12, t.y + 22);
+        ctx.lineTo(t.x + t.w * 0.5 - 2, t.y + 12);
+        ctx.lineTo(t.x + t.w * 0.5 + 11, t.y + 16);
+        ctx.lineTo(t.x + t.w * 0.5 + 6, t.y + 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Corner seal latches
+        ctx.fillStyle = "#7a85a3";
+        ctx.fillRect(t.x + 3, t.y + 3, 5, 5);
+        ctx.fillRect(t.x + t.w - 8, t.y + 3, 5, 5);
+
+        // Status LED
+        ctx.fillStyle = "#5eead4";
+        ctx.beginPath();
+        ctx.arc(t.x + 12, t.y + 37, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = "#dce2f0";
+        ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(t.label, t.x + 20, t.y + 37);
+
+        ctx.restore();
+      }
+    }
+
+    _drawTopHUD(ctx) {
+      const barY = 16;
+      const barH = 44;
+      const pad = 20;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(12, 15, 24, 0.82)";
+      ctx.strokeStyle = "rgba(120, 134, 175, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(pad, barY, this.width - pad * 2, barH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      const items = [
+        { label: "NODE A", value: `${Math.round(this.nodes[0].pressure * 100)} PSI`, color: "#9a63ff" },
+        { label: "NODE B", value: `${Math.round(this.nodes[1].pressure * 100)} PSI`, color: "#49c9c0" },
+        { label: "INTEGRITY", value: `${this.hud.integrity}%`, color: "#7dd3fc" },
+        { label: "CYCLE", value: this.hud.cycle, color: "#eef1f7" },
+        { label: "STATUS", value: this.hud.systemState, color: "#5eead4" },
+      ];
+
+      const colW = (this.width - pad * 2) / items.length;
+      items.forEach((item, i) => {
+        const cx = pad + colW * i + colW * 0.5;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#8e99b5";
+        ctx.font = "600 9px system-ui, -apple-system, sans-serif";
+        ctx.fillText(item.label, cx, barY + 16);
+
+        ctx.fillStyle = item.color;
+        ctx.font = "700 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillText(item.value, cx, barY + 33);
+      });
+
+      ctx.restore();
+    }
+
+    _drawBottomBar(ctx) {
+      const barW = 620;
+      const barH = 32;
+      const x = (this.width - barW) * 0.5;
+      const y = this.height - 46;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(12, 15, 24, 0.8)";
+      ctx.strokeStyle = "rgba(120, 134, 175, 0.3)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, barW, barH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#cfd6e8";
+      ctx.font = "500 12px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        "LAYOUT: 2 Autoclave Nodes  ·  4 Sealed Trays  ·  3 Steam Valves  ·  Balance & Monitor",
+        this.width * 0.5,
+        y + barH * 0.5
+      );
+      ctx.restore();
+    }
+  }
+
+  window.GameLayout = GameLayout;
+})();
