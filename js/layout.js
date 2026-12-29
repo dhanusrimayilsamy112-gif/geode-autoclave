@@ -154,6 +154,10 @@
       valve.flowLevel = (valve.flowLevel + step + 3) % 3;
       valve.isOpen = valve.flowLevel > 0;
       const pct = valve.flowLevel === 2 ? "HIGH 100%" : valve.flowLevel === 1 ? "LOW 40%" : "SHUT";
+      if (this.audio) {
+        this.audio.playValveRotate(valve.flowLevel);
+        if (valve.flowLevel > 0) this.audio.playSteamRelease(valve.flowLevel === 2 ? 1 : 0.55);
+      }
       this._spawnSteamBurst(valve.x, valve.y - valve.r, valve.flowLevel === 2 ? 12 : valve.flowLevel === 1 ? 7 : 3);
       this._showFeedback(`${valve.label} · ${pct}`);
     }
@@ -373,11 +377,13 @@
       if (maxPressure >= 0.96) {
         this.gameState = "LOSE";
         this.endReason = "Overpressure rupture — pressure exceeded 96 PSI.";
+        if (this.audio) this.audio.playFailure();
         return;
       }
       if (this.hud.integrity <= 0) {
         this.gameState = "LOSE";
         this.endReason = "Chamber integrity lost — objective failed.";
+        if (this.audio) this.audio.playFailure();
         return;
       }
 
@@ -396,6 +402,7 @@
           if (t.progress >= 1) {
             t.sterilized = true;
             t.status = "STERILE";
+            if (this.audio) this.audio.playSterilized();
             this._showFeedback(`${t.label} STERILIZED!`);
             this._spawnSteamBurst(t.x + t.w * 0.5, t.y, 10);
           } else {
@@ -410,6 +417,7 @@
       if (this.trays.every((t) => t.sterilized)) {
         this.gameState = "WIN";
         this.endReason = `All ${this.trays.length} trays sterilized safely!`;
+        if (this.audio) this.audio.playVictory();
         return;
       }
 

@@ -6,12 +6,14 @@
 
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
+  const audio = new window.GameAudio();
   const environment = new window.GeodeEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const layout = new window.GameLayout(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const facets = new window.QuartzFacets(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const hazards = new window.ResonantShards(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const hud = new window.GameHUD(LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
+  layout.audio = audio;
   layout.loadLevel(1); // Start on beginner-friendly Level 1
 
   const state = {
@@ -64,7 +66,14 @@
 
   function handleKeyDown(event) {
     if (event.repeat) return;
+    audio.unlock();
     const key = event.key.toLowerCase();
+
+    if (key === "m") {
+      const muted = audio.toggleMute();
+      layout._showFeedback(muted ? "AUDIO MUTED" : "AUDIO ON");
+      return;
+    }
 
     if (key === "1" || key === "q") {
       layout.toggleValve("valve-left");
@@ -102,6 +111,7 @@
       canvas.style.cursor = layout.hovered || facets.hovered || hazards.hovered ? "pointer" : "default";
     });
     canvas.addEventListener("click", (event) => {
+      audio.unlock();
       if (layout.gameState !== "PLAYING") {
         layout.reset();
         return;

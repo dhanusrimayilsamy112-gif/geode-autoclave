@@ -53,6 +53,7 @@
         target.pressure = Math.min(0.98, target.pressure + pressureSpike);
         target.pulseTimer = 0.5;
       }
+      if (layout.audio) layout.audio.playCrystalResonance();
       layout._showFeedback("RESONANCE SPIKE! AVOID SHARDS");
 
       this.shockwaves.push({
