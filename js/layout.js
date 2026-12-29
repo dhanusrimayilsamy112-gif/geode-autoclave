@@ -242,6 +242,9 @@
 
     _spawnSteamBurst(x, y, count) {
       for (let i = 0; i < count; i++) {
+        if (this.steamPuffs.length >= 60) {
+          this.steamPuffs.shift();
+        }
         this.steamPuffs.push({
           x: x + (Math.random() - 0.5) * 16,
           y: y + (Math.random() - 0.5) * 8,

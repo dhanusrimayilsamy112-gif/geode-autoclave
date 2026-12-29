@@ -60,6 +60,9 @@
     }
 
     _spawnPacket(x, y, vx, vy, color) {
+      if (this.packets.length >= 28) {
+        this.packets.shift();
+      }
       this.packets.push({
         x,
         y,
