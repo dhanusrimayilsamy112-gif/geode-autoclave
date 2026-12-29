@@ -54,10 +54,10 @@
       this.steamFlowRate = 0; // positive: Node A -> Node B, negative: Node B -> Node A
 
       this.trays = [
-        { id: "tray-1", label: "TRAY 01", nodeId: "node-a", x: 184, y: 374, w: 80, h: 48, status: "SEALED", color: "#9a63ff" },
-        { id: "tray-2", label: "TRAY 02", nodeId: "node-a", x: 276, y: 374, w: 80, h: 48, status: "SEALED", color: "#b688ff" },
-        { id: "tray-3", label: "TRAY 03", nodeId: "node-b", x: 604, y: 374, w: 80, h: 48, status: "SEALED", color: "#49c9c0" },
-        { id: "tray-4", label: "TRAY 04", nodeId: "node-b", x: 696, y: 374, w: 80, h: 48, status: "SEALED", color: "#ff9c4a" },
+        { id: "tray-1", label: "TRAY 01", nodeId: "node-a", x: 184, y: 374, w: 80, h: 48, status: "SEALED", color: "#9a63ff", progress: 0, requiredDuration: 6, sterilized: false },
+        { id: "tray-2", label: "TRAY 02", nodeId: "node-a", x: 276, y: 374, w: 80, h: 48, status: "SEALED", color: "#b688ff", progress: 0, requiredDuration: 8, sterilized: false },
+        { id: "tray-3", label: "TRAY 03", nodeId: "node-b", x: 604, y: 374, w: 80, h: 48, status: "SEALED", color: "#49c9c0", progress: 0, requiredDuration: 7, sterilized: false },
+        { id: "tray-4", label: "TRAY 04", nodeId: "node-b", x: 696, y: 374, w: 80, h: 48, status: "SEALED", color: "#ff9c4a", progress: 0, requiredDuration: 9, sterilized: false },
       ];
 
       this.hud = {
@@ -151,6 +151,8 @@
       }
       for (const t of this.trays) {
         t.status = "SEALED";
+        t.progress = 0;
+        t.sterilized = false;
       }
       this.steamFlowRate = 0;
       this._showFeedback("SYSTEM RESET");
@@ -239,7 +241,31 @@
         this.hud.systemState = "STABLE";
       }
 
-      // Update steam particles
+      // Update tray sterilization progress when parent node maintains safe pressure while sealed
+      for (const t of this.trays) {
+        if (t.sterilized) continue;
+        const parent = this.nodes.find((n) => n.id === t.nodeId);
+        const inRange =
+          parent &&
+          parent.sealed &&
+          parent.pressure >= this.pressureLimits.minSafe &&
+          parent.pressure <= this.pressureLimits.maxSafe;
+
+        if (inRange) {
+          t.progress = Math.min(1, t.progress + dt / t.requiredDuration);
+          if (t.progress >= 1) {
+            t.sterilized = true;
+            t.status = "STERILE";
+            this._showFeedback(`${t.label} STERILIZED!`);
+            this._spawnSteamBurst(t.x + t.w * 0.5, t.y, 10);
+          } else {
+            t.status = "ACTIVE";
+          }
+        } else {
+          t.status = "HOLD";
+          t.progress = Math.max(0, t.progress - dt * 0.04);
+        }
+      }
       for (let i = this.steamPuffs.length - 1; i >= 0; i--) {
         const p = this.steamPuffs[i];
         p.life += dt;
@@ -622,17 +648,24 @@
         ctx.fillRect(t.x + t.w - 8, t.y + 3, 5, 5);
 
         // Status LED
-        ctx.fillStyle = "#5eead4";
+        ctx.fillStyle = t.sterilized ? "#5eead4" : t.status === "ACTIVE" ? "#fbbf24" : "#ff6b6b";
         ctx.beginPath();
         ctx.arc(t.x + 12, t.y + 37, 3, 0, Math.PI * 2);
         ctx.fill();
 
+        // Sterilization progress bar along bottom edge of tray
+        ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.fillRect(t.x + 8, t.y + t.h - 4, t.w - 16, 2.5);
+        ctx.fillStyle = t.sterilized ? "#5eead4" : t.color;
+        ctx.fillRect(t.x + 8, t.y + t.h - 4, (t.w - 16) * t.progress, 2.5);
+
         // Label
-        ctx.fillStyle = "#dce2f0";
+        ctx.fillStyle = t.sterilized ? "#5eead4" : "#dce2f0";
         ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
-        ctx.fillText(t.label, t.x + 20, t.y + 37);
+        const trayText = t.sterilized ? "STERILE" : `${Math.round(t.progress * 100)}%`;
+        ctx.fillText(trayText, t.x + 20, t.y + 37);
 
         ctx.restore();
       }

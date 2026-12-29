@@ -48,19 +48,25 @@
       layout.trays.forEach((t, i) => {
         const cx = tX + i * (chipW + 8);
         const cy = y + 26;
-        const checked = t.status === "CHECKED";
-        ctx.fillStyle = checked ? "rgba(73, 201, 192, 0.16)" : "rgba(42, 48, 68, 0.65)";
-        ctx.strokeStyle = checked ? "#5eead4" : "#4b5575";
+        const done = t.sterilized;
+        const active = t.status === "ACTIVE";
+        ctx.fillStyle = done
+          ? "rgba(73, 201, 192, 0.22)"
+          : active
+          ? "rgba(251, 191, 36, 0.14)"
+          : "rgba(42, 48, 68, 0.65)";
+        ctx.strokeStyle = done ? "#5eead4" : active ? "#fbbf24" : "#4b5575";
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.roundRect(cx, cy, chipW, chipH, 4);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = checked ? "#5eead4" : "#b8c2db";
+        ctx.fillStyle = done ? "#5eead4" : active ? "#fbbf24" : "#b8c2db";
         ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
         ctx.textAlign = "center";
-        ctx.fillText(`T${i + 1}: ${checked ? "READY" : "SEALED"}`, cx + chipW * 0.5, cy + chipH * 0.5 + 0.5);
+        const label = done ? "STERILE" : `${Math.round(t.progress * 100)}%`;
+        ctx.fillText(`T${i + 1}: ${label}`, cx + chipW * 0.5, cy + chipH * 0.5 + 0.5);
       });
 
       // Divider
