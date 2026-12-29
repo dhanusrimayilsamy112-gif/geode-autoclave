@@ -36,7 +36,7 @@
     state.elapsed += dt;
     environment.update(dt);
     layout.update(dt);
-    facets.update(dt, layout);
+    facets.update(dt, layout, hazards);
     hazards.update(dt, layout);
   }
 

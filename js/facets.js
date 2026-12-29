@@ -73,7 +73,7 @@
       });
     }
 
-    update(dt, layout) {
+    update(dt, layout, hazards) {
       this.time += dt;
       this.emitTimer += dt;
 
@@ -171,13 +171,48 @@
           }
         }
 
+        // Check collision between moving steam packet and active resonant crystal hazards
+        if (hazards && hazards.shards) {
+          for (const s of hazards.shards) {
+            const dist = Math.hypot(p.x - s.x, p.y - s.y);
+            if (dist <= s.radius + 4) {
+              const nx = (p.x - s.x) / (dist || 1);
+              const ny = (p.y - s.y) / (dist || 1);
+              const speed = Math.hypot(p.vx, p.vy) * 1.15;
+              p.vx = nx * speed;
+              p.vy = ny * speed;
+              p.x = s.x + nx * (s.radius + 6);
+              p.y = s.y + ny * (s.radius + 6);
+              p.bounces += 1;
+              p.hazard = true;
+              p.color = "#ff3b74";
+              s.charge = Math.min(1, s.charge + 0.35);
+              hazards.shockwaves.push({
+                x: s.x,
+                y: s.y,
+                r: 8,
+                maxR: 62,
+                life: 0,
+                maxLife: 0.38,
+              });
+              layout._showFeedback("WARNING: STEAM HIT CRYSTAL HAZARD!");
+            }
+          }
+        }
+
         // Check if reflected steam packet hits either autoclave node
         let hitNode = false;
         if (p.bounces > 0) {
           for (const n of layout.nodes) {
             if (Math.hypot(p.x - n.x, p.y - n.y) <= n.radius - 4) {
-              n.pressure = Math.min(0.96, n.pressure + 0.012);
-              n.pulseTimer = 0.2;
+              if (p.hazard) {
+                n.pressure = Math.min(0.98, n.pressure + 0.05);
+                layout.hud.integrity = Math.max(0, layout.hud.integrity - 4);
+                layout._showFeedback(`HAZARD IMPACT: ${n.label}!`);
+              } else {
+                n.pressure = Math.min(0.96, n.pressure + 0.012);
+              }
+              n.pulseTimer = p.hazard ? 0.45 : 0.2;
               hitNode = true;
               break;
             }
