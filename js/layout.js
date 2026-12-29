@@ -83,6 +83,9 @@
       };
       this.gameState = "PLAYING"; // "PLAYING" | "WIN" | "LOSE"
       this.endReason = "";
+      this.currentLevel = 1;
+      this.hazardsEnabled = false;
+      this.surgesEnabled = false;
       this.shiftTimer = 11; // seconds until next rapid repositioning surge
       this.activeSurgeNode = null;
       this.surgeDuration = 0;
@@ -167,34 +170,67 @@
       this._showFeedback(`${node.label} ${node.sealed ? "SEALED" : "UNSEALED · PURGING"}`);
     }
 
-    reset() {
-      this.nodes[0].pressure = 0.44;
-      this.nodes[0].pressureDelta = 0;
-      this.nodes[0].sealed = true;
-      this.nodes[1].pressure = 0.56;
-      this.nodes[1].pressureDelta = 0;
-      this.nodes[1].sealed = true;
-      this.nodes[2].pressure = 0.5;
-      this.nodes[2].pressureDelta = 0;
-      this.nodes[2].sealed = true;
-      for (const v of this.valves) {
-        v.flowLevel = 0;
-        v.isOpen = false;
-      }
-      for (const t of this.trays) {
-        t.status = "SEALED";
-        t.progress = 0;
-        t.sterilized = false;
-      }
+    loadLevel(level) {
+      this.currentLevel = level === 2 ? 2 : 1;
+      this.hazardsEnabled = this.currentLevel === 2;
+      this.surgesEnabled = this.currentLevel === 2;
+      this.activeSurgeNode = null;
+      this.surgeDuration = 0;
+      this.shiftTimer = 11;
       this.steamFlowRate = 0;
+      this.steamPuffs = [];
       this.hud.integrity = 100;
       this.hud.systemState = "STABLE";
       this.gameState = "PLAYING";
       this.endReason = "";
-      this.shiftTimer = 11;
-      this.activeSurgeNode = null;
-      this.surgeDuration = 0;
-      this._showFeedback("SYSTEM RESET");
+
+      if (this.currentLevel === 1) {
+        // Beginner-friendly Level 1: 2 nodes, 3 basic valves, 4 sealed trays, no hazards
+        this.hud.cycle = "LVL 1";
+        this.nodes = [
+          { id: "node-a", label: "NODE A", x: 270, y: 262, radius: 74, pressure: 0.44, pressureDelta: 0, temp: 128, sealed: true, pulseTimer: 0, accent: "#9a63ff" },
+          { id: "node-b", label: "NODE B", x: 690, y: 262, radius: 74, pressure: 0.54, pressureDelta: 0, temp: 133, sealed: true, pulseTimer: 0, accent: "#49c9c0" },
+        ];
+        this.valves = [
+          { id: "valve-left", label: "V-1", keyHint: "1/Q", x: 396, y: 262, r: 22, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-a"] },
+          { id: "valve-center", label: "RELIEF", keyHint: "2/W", x: 480, y: 190, r: 20, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-a", "node-b"] },
+          { id: "valve-right", label: "V-2", keyHint: "3/E", x: 564, y: 262, r: 22, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-b"] },
+        ];
+        this.trays = [
+          { id: "tray-1", label: "TRAY 01", nodeId: "node-a", x: 184, y: 376, w: 78, h: 46, status: "SEALED", color: "#9a63ff", progress: 0, requiredDuration: 5, sterilized: false },
+          { id: "tray-2", label: "TRAY 02", nodeId: "node-a", x: 276, y: 376, w: 78, h: 46, status: "SEALED", color: "#b688ff", progress: 0, requiredDuration: 6, sterilized: false },
+          { id: "tray-3", label: "TRAY 03", nodeId: "node-b", x: 604, y: 376, w: 78, h: 46, status: "SEALED", color: "#49c9c0", progress: 0, requiredDuration: 5, sterilized: false },
+          { id: "tray-4", label: "TRAY 04", nodeId: "node-b", x: 696, y: 376, w: 78, h: 46, status: "SEALED", color: "#ff9c4a", progress: 0, requiredDuration: 7, sterilized: false },
+        ];
+        this._showFeedback("LEVEL 1: BEGINNER · NO HAZARDS");
+      } else {
+        // Full Multi-Node Level 2: 3 nodes, 4 valves, 6 trays, active hazards & surges
+        this.hud.cycle = "LVL 2";
+        this.nodes = [
+          { id: "node-a", label: "NODE A", x: 240, y: 256, radius: 70, pressure: 0.44, pressureDelta: 0, temp: 128, sealed: true, pulseTimer: 0, accent: "#9a63ff" },
+          { id: "node-b", label: "NODE B", x: 720, y: 256, radius: 70, pressure: 0.56, pressureDelta: 0, temp: 134, sealed: true, pulseTimer: 0, accent: "#49c9c0" },
+          { id: "node-c", label: "NODE C", x: 480, y: 356, radius: 56, pressure: 0.5, pressureDelta: 0, temp: 131, sealed: true, pulseTimer: 0, accent: "#ff9c4a" },
+        ];
+        this.valves = [
+          { id: "valve-left", label: "V-1", keyHint: "1/Q", x: 376, y: 256, r: 21, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-a"] },
+          { id: "valve-center", label: "RELIEF", keyHint: "2/W", x: 480, y: 186, r: 19, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-a", "node-b", "node-c"] },
+          { id: "valve-right", label: "V-2", keyHint: "3/E", x: 584, y: 256, r: 21, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-b"] },
+          { id: "valve-bottom", label: "V-3", keyHint: "4/S", x: 480, y: 294, r: 18, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-c"] },
+        ];
+        this.trays = [
+          { id: "tray-1", label: "TRAY 01", nodeId: "node-a", x: 158, y: 376, w: 76, h: 46, status: "SEALED", color: "#9a63ff", progress: 0, requiredDuration: 6, sterilized: false },
+          { id: "tray-2", label: "TRAY 02", nodeId: "node-a", x: 244, y: 376, w: 76, h: 46, status: "SEALED", color: "#b688ff", progress: 0, requiredDuration: 8, sterilized: false },
+          { id: "tray-3", label: "TRAY 03", nodeId: "node-b", x: 638, y: 376, w: 76, h: 46, status: "SEALED", color: "#49c9c0", progress: 0, requiredDuration: 7, sterilized: false },
+          { id: "tray-4", label: "TRAY 04", nodeId: "node-b", x: 724, y: 376, w: 76, h: 46, status: "SEALED", color: "#ff9c4a", progress: 0, requiredDuration: 9, sterilized: false },
+          { id: "tray-5", label: "TRAY 05", nodeId: "node-c", x: 356, y: 428, w: 76, h: 46, status: "SEALED", color: "#fbbf24", progress: 0, requiredDuration: 7, sterilized: false },
+          { id: "tray-6", label: "TRAY 06", nodeId: "node-c", x: 528, y: 428, w: 76, h: 46, status: "SEALED", color: "#f97316", progress: 0, requiredDuration: 8, sterilized: false },
+        ];
+        this._showFeedback("LEVEL 2: MULTI-NODE & HAZARDS");
+      }
+    }
+
+    reset() {
+      this.loadLevel(this.currentLevel);
     }
 
     _spawnSteamBurst(x, y, count) {
@@ -236,21 +272,23 @@
         return;
       }
 
-      // Rapid repositioning event cycle: periodic pressure surges force quick valve changes
-      if (this.surgeDuration > 0) {
-        this.surgeDuration = Math.max(0, this.surgeDuration - dt);
-        if (this.surgeDuration === 0) {
-          this.activeSurgeNode = null;
-        }
-      } else {
-        this.shiftTimer -= dt;
-        if (this.shiftTimer <= 0) {
-          const target = this.nodes[Math.floor(Math.random() * this.nodes.length)];
-          this.activeSurgeNode = target.id;
-          this.surgeDuration = 5.5;
-          this.shiftTimer = 12;
-          target.pulseTimer = 0.6;
-          this._showFeedback(`SURGE ON ${target.label}! REPOSITION VALVES`);
+      // Rapid repositioning event cycle (active in Level 2+)
+      if (this.surgesEnabled) {
+        if (this.surgeDuration > 0) {
+          this.surgeDuration = Math.max(0, this.surgeDuration - dt);
+          if (this.surgeDuration === 0) {
+            this.activeSurgeNode = null;
+          }
+        } else {
+          this.shiftTimer -= dt;
+          if (this.shiftTimer <= 0) {
+            const target = this.nodes[Math.floor(Math.random() * this.nodes.length)];
+            this.activeSurgeNode = target.id;
+            this.surgeDuration = 5.5;
+            this.shiftTimer = 12;
+            target.pulseTimer = 0.6;
+            this._showFeedback(`SURGE ON ${target.label}! REPOSITION VALVES`);
+          }
         }
       }
 

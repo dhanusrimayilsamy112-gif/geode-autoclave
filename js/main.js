@@ -12,6 +12,8 @@
   const hazards = new window.ResonantShards(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const hud = new window.GameHUD(LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
+  layout.loadLevel(1); // Start on beginner-friendly Level 1
+
   const state = {
     elapsed: 0,
     lastTimestamp: 0,
@@ -81,6 +83,8 @@
       layout.interactNode("node-c");
     } else if (key === "f") {
       facets.rotateAll();
+    } else if (key === "l") {
+      layout.loadLevel(layout.currentLevel === 1 ? 2 : 1);
     } else if (key === "r") {
       layout.reset();
     }

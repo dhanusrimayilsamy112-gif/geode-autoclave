@@ -22,6 +22,7 @@
       this.pointerX = x;
       this.pointerY = y;
       this.hovered = null;
+      if (!this.enabled) return;
       for (const s of this.shards) {
         if (Math.hypot(x - s.x, y - s.y) <= s.radius) {
           this.hovered = s.id;
@@ -31,6 +32,7 @@
     }
 
     handleClick(x, y, layout) {
+      if (!this.enabled) return false;
       for (const s of this.shards) {
         if (Math.hypot(x - s.x, y - s.y) <= s.radius) {
           this._triggerDischarge(s, layout, 12, 0.12);
@@ -65,6 +67,12 @@
 
     update(dt, layout) {
       this.time += dt;
+      this.enabled = layout.hazardsEnabled !== false;
+      if (!this.enabled) {
+        this.hovered = null;
+        this.shockwaves = [];
+        return;
+      }
 
       for (const s of this.shards) {
         if (s.cooldown > 0) s.cooldown = Math.max(0, s.cooldown - dt);
@@ -93,6 +101,7 @@
     }
 
     render(ctx) {
+      if (!this.enabled) return;
       // Shockwaves
       ctx.save();
       for (const w of this.shockwaves) {
