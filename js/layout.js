@@ -86,6 +86,7 @@
       this.currentLevel = 1;
       this.hazardsEnabled = false;
       this.surgesEnabled = false;
+      this.bumpersEnabled = false;
       this.shiftTimer = 11; // seconds until next rapid repositioning surge
       this.activeSurgeNode = null;
       this.surgeDuration = 0;
@@ -174,9 +175,10 @@
       this.currentLevel = level === 2 ? 2 : 1;
       this.hazardsEnabled = this.currentLevel === 2;
       this.surgesEnabled = this.currentLevel === 2;
+      this.bumpersEnabled = this.currentLevel === 2;
       this.activeSurgeNode = null;
       this.surgeDuration = 0;
-      this.shiftTimer = 11;
+      this.shiftTimer = this.currentLevel === 2 ? 9 : 11;
       this.steamFlowRate = 0;
       this.steamPuffs = [];
       this.hud.integrity = 100;
@@ -218,14 +220,14 @@
           { id: "valve-bottom", label: "V-3", keyHint: "4/S", x: 480, y: 294, r: 18, angle: 0, flowLevel: 0, isOpen: false, targetNodes: ["node-c"] },
         ];
         this.trays = [
-          { id: "tray-1", label: "TRAY 01", nodeId: "node-a", x: 158, y: 376, w: 76, h: 46, status: "SEALED", color: "#9a63ff", progress: 0, requiredDuration: 6, sterilized: false },
-          { id: "tray-2", label: "TRAY 02", nodeId: "node-a", x: 244, y: 376, w: 76, h: 46, status: "SEALED", color: "#b688ff", progress: 0, requiredDuration: 8, sterilized: false },
-          { id: "tray-3", label: "TRAY 03", nodeId: "node-b", x: 638, y: 376, w: 76, h: 46, status: "SEALED", color: "#49c9c0", progress: 0, requiredDuration: 7, sterilized: false },
-          { id: "tray-4", label: "TRAY 04", nodeId: "node-b", x: 724, y: 376, w: 76, h: 46, status: "SEALED", color: "#ff9c4a", progress: 0, requiredDuration: 9, sterilized: false },
-          { id: "tray-5", label: "TRAY 05", nodeId: "node-c", x: 356, y: 428, w: 76, h: 46, status: "SEALED", color: "#fbbf24", progress: 0, requiredDuration: 7, sterilized: false },
-          { id: "tray-6", label: "TRAY 06", nodeId: "node-c", x: 528, y: 428, w: 76, h: 46, status: "SEALED", color: "#f97316", progress: 0, requiredDuration: 8, sterilized: false },
+          { id: "tray-1", label: "TRAY 01", nodeId: "node-a", x: 158, y: 376, w: 76, h: 46, status: "SEALED", color: "#9a63ff", progress: 0, requiredDuration: 9, sterilized: false },
+          { id: "tray-2", label: "TRAY 02", nodeId: "node-a", x: 244, y: 376, w: 76, h: 46, status: "SEALED", color: "#b688ff", progress: 0, requiredDuration: 11, sterilized: false },
+          { id: "tray-3", label: "TRAY 03", nodeId: "node-b", x: 638, y: 376, w: 76, h: 46, status: "SEALED", color: "#49c9c0", progress: 0, requiredDuration: 10, sterilized: false },
+          { id: "tray-4", label: "TRAY 04", nodeId: "node-b", x: 724, y: 376, w: 76, h: 46, status: "SEALED", color: "#ff9c4a", progress: 0, requiredDuration: 12, sterilized: false },
+          { id: "tray-5", label: "TRAY 05", nodeId: "node-c", x: 356, y: 428, w: 76, h: 46, status: "SEALED", color: "#fbbf24", progress: 0, requiredDuration: 11, sterilized: false },
+          { id: "tray-6", label: "TRAY 06", nodeId: "node-c", x: 528, y: 428, w: 76, h: 46, status: "SEALED", color: "#f97316", progress: 0, requiredDuration: 13, sterilized: false },
         ];
-        this._showFeedback("LEVEL 2: MULTI-NODE & HAZARDS");
+        this._showFeedback("LEVEL 2: ADVANCED · BUMPERS & HAZARDS");
       }
     }
 

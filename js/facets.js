@@ -76,6 +76,7 @@
     update(dt, layout, hazards) {
       this.time += dt;
       this.emitTimer += dt;
+      this.bumpersEnabled = layout.bumpersEnabled !== false;
 
       for (const f of this.facets) {
         if (f.flash > 0) f.flash = Math.max(0, f.flash - dt * 2.8);
@@ -143,31 +144,33 @@
           }
         }
 
-        // Check angled bumper wall collisions (blocks direct paths to trays)
-        for (const b of this.bumpers) {
-          const dx = Math.cos(b.angle) * b.len * 0.5;
-          const dy = Math.sin(b.angle) * b.len * 0.5;
-          const ax = b.x - dx;
-          const ay = b.y - dy;
-          const bx = b.x + dx;
-          const by = b.y + dy;
+        // Check angled bumper wall collisions (Level 2+ blocks direct paths to trays)
+        if (this.bumpersEnabled) {
+          for (const b of this.bumpers) {
+            const dx = Math.cos(b.angle) * b.len * 0.5;
+            const dy = Math.sin(b.angle) * b.len * 0.5;
+            const ax = b.x - dx;
+            const ay = b.y - dy;
+            const bx = b.x + dx;
+            const by = b.y + dy;
 
-          if (this._segmentsIntersect(prevX, prevY, p.x, p.y, ax, ay, bx, by)) {
-            let nx = -Math.sin(b.angle);
-            let ny = Math.cos(b.angle);
-            const dot = p.vx * nx + p.vy * ny;
-            if (dot > 0) {
-              nx = -nx;
-              ny = -ny;
+            if (this._segmentsIntersect(prevX, prevY, p.x, p.y, ax, ay, bx, by)) {
+              let nx = -Math.sin(b.angle);
+              let ny = Math.cos(b.angle);
+              const dot = p.vx * nx + p.vy * ny;
+              if (dot > 0) {
+                nx = -nx;
+                ny = -ny;
+              }
+              const refDot = p.vx * nx + p.vy * ny;
+              p.vx = p.vx - 2 * refDot * nx;
+              p.vy = p.vy - 2 * refDot * ny;
+              p.x += nx * 4;
+              p.y += ny * 4;
+              p.bounces += 1;
+              p.color = "#ffcf70";
+              b.flash = 1;
             }
-            const refDot = p.vx * nx + p.vy * ny;
-            p.vx = p.vx - 2 * refDot * nx;
-            p.vy = p.vy - 2 * refDot * ny;
-            p.x += nx * 4;
-            p.y += ny * 4;
-            p.bounces += 1;
-            p.color = "#ffcf70";
-            b.flash = 1;
           }
         }
 
@@ -242,7 +245,9 @@
 
     render(ctx) {
       this._drawPackets(ctx);
-      this._drawBumpers(ctx);
+      if (this.bumpersEnabled) {
+        this._drawBumpers(ctx);
+      }
       this._drawFacets(ctx);
     }
 
