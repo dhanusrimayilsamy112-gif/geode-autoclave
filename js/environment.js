@@ -26,6 +26,10 @@
       this.crystalClusters = this._buildCrystalClusters(rand);
       this.motes = this._buildMotes(rand, 48);
       this.fogBands = this._buildFogBands(rand, 6);
+      this.lightningTimer = 4.5 + rand() * 5;
+      this.lightningAlpha = 0;
+      this.lightningBolt = [];
+      this.shadowSweep = 0;
     }
 
     _buildPillars(rand, count) {
@@ -162,11 +166,38 @@
         if (b.dir > 0 && b.x - b.rx > this.width + 40) b.x = -b.rx - 40;
         if (b.dir < 0 && b.x + b.rx < -40) b.x = this.width + b.rx + 40;
       }
+
+      // Dark subterranean lightning cycle
+      this.shadowSweep += dt * 0.28;
+      if (this.lightningAlpha > 0) {
+        this.lightningAlpha = Math.max(0, this.lightningAlpha - dt * 2.4);
+      } else {
+        this.lightningTimer -= dt;
+        if (this.lightningTimer <= 0) {
+          this._triggerLightning();
+          this.lightningTimer = 6 + Math.random() * 8;
+        }
+      }
+    }
+
+    _triggerLightning() {
+      this.lightningAlpha = 0.72;
+      this.lightningBolt = [];
+      let x = 140 + Math.random() * (this.width - 280);
+      let y = 0;
+      this.lightningBolt.push({ x, y });
+      for (let i = 0; i < 8; i++) {
+        x += (Math.random() - 0.5) * 68;
+        y += this.height / 8;
+        this.lightningBolt.push({ x, y });
+      }
     }
 
     render(ctx) {
       this._drawBackdrop(ctx);
       this._drawDistantPillars(ctx);
+      this._drawCreepingShadows(ctx);
+      this._drawDarkLightning(ctx);
       this._drawFog(ctx, 0.7);
       this._drawCrystalGlows(ctx);
       this._drawWalls(ctx);
@@ -174,6 +205,41 @@
       this._drawFog(ctx, 0.55);
       this._drawMotes(ctx);
       this._drawHorrorVignette(ctx);
+    }
+
+    _drawCreepingShadows(ctx) {
+      ctx.save();
+      const sway = Math.sin(this.shadowSweep) * 90;
+      const grad = ctx.createLinearGradient(0, 0, 0, this.height);
+      grad.addColorStop(0, "rgba(4, 3, 10, 0.5)");
+      grad.addColorStop(0.5, "rgba(8, 5, 18, 0.12)");
+      grad.addColorStop(1, "rgba(3, 2, 8, 0.55)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(this.width * 0.5 + sway, this.height * 0.5, 220, this.height * 0.65, 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    _drawDarkLightning(ctx) {
+      if (this.lightningAlpha <= 0 || this.lightningBolt.length < 2) return;
+      ctx.save();
+      // Ambient cold violet-blue flash behind cavern silhouettes
+      ctx.fillStyle = `rgba(115, 92, 195, ${this.lightningAlpha * 0.14})`;
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      // Jagged distant arc
+      ctx.strokeStyle = `rgba(218, 200, 255, ${this.lightningAlpha * 0.55})`;
+      ctx.lineWidth = 2.2;
+      ctx.shadowColor = "#9a63ff";
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.moveTo(this.lightningBolt[0].x, this.lightningBolt[0].y);
+      for (let i = 1; i < this.lightningBolt.length; i++) {
+        ctx.lineTo(this.lightningBolt[i].x, this.lightningBolt[i].y);
+      }
+      ctx.stroke();
+      ctx.restore();
     }
 
     _drawBackdrop(ctx) {
