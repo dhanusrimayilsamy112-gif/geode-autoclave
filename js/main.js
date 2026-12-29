@@ -8,6 +8,7 @@
   const ctx = canvas.getContext("2d");
   const environment = new window.GeodeEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const layout = new window.GameLayout(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  const facets = new window.QuartzFacets(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const hud = new window.GameHUD(LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   const state = {
@@ -34,11 +35,13 @@
     state.elapsed += dt;
     environment.update(dt);
     layout.update(dt);
+    facets.update(dt, layout);
   }
 
   function render() {
     environment.render(ctx);
     layout.render(ctx);
+    facets.render(ctx);
     hud.render(ctx, layout);
   }
 
@@ -69,6 +72,8 @@
       layout.interactNode("node-a");
     } else if (key === "d" || key === "arrowright") {
       layout.interactNode("node-b");
+    } else if (key === "f") {
+      facets.rotateAll();
     } else if (key === "r") {
       layout.reset();
     }
@@ -81,14 +86,18 @@
     canvas.addEventListener("mousemove", (event) => {
       const { x, y } = getPointerCoords(event);
       layout.setPointer(x, y);
-      canvas.style.cursor = layout.hovered ? "pointer" : "default";
+      facets.setPointer(x, y);
+      canvas.style.cursor = layout.hovered || facets.hovered ? "pointer" : "default";
     });
     canvas.addEventListener("click", (event) => {
       const { x, y } = getPointerCoords(event);
-      layout.handleClick(x, y);
+      if (!facets.handleClick(x, y)) {
+        layout.handleClick(x, y);
+      }
     });
     canvas.addEventListener("mouseleave", () => {
       layout.setPointer(-1, -1);
+      facets.setPointer(-1, -1);
       canvas.style.cursor = "default";
     });
     requestAnimationFrame(gameLoop);
