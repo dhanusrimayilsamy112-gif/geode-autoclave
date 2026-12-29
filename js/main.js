@@ -36,12 +36,37 @@
     };
   }
 
+  function syncUIButtons() {
+    const btnPause = document.getElementById("btn-pause");
+    const btnLevel = document.getElementById("btn-level");
+    const btnMute = document.getElementById("btn-mute");
+    if (btnPause) {
+      btnPause.textContent = layout.paused ? "Resume" : "Pause";
+      btnPause.classList.toggle("active", layout.paused);
+    }
+    if (btnLevel) {
+      btnLevel.textContent = `Level ${layout.currentLevel}`;
+    }
+    if (btnMute) {
+      btnMute.textContent = audio.muted ? "Muted" : "Audio On";
+      btnMute.classList.toggle("active", audio.muted);
+    }
+  }
+
+  function togglePause() {
+    if (layout.gameState !== "PLAYING") return;
+    layout.paused = !layout.paused;
+    syncUIButtons();
+  }
+
   function update(dt) {
     state.elapsed += dt;
     environment.update(dt);
-    layout.update(dt);
-    facets.update(dt, layout, hazards);
-    hazards.update(dt, layout);
+    if (!layout.paused) {
+      layout.update(dt);
+      facets.update(dt, layout, hazards);
+      hazards.update(dt, layout);
+    }
   }
 
   function render() {
@@ -72,8 +97,16 @@
     if (key === "m") {
       const muted = audio.toggleMute();
       layout._showFeedback(muted ? "AUDIO MUTED" : "AUDIO ON");
+      syncUIButtons();
       return;
     }
+
+    if (key === "p" || key === "escape") {
+      togglePause();
+      return;
+    }
+
+    if (layout.paused) return;
 
     if (layout.gameState !== "PLAYING") {
       if (key === "enter" || (key === " " && layout.gameState === "WIN")) {
@@ -110,8 +143,11 @@
       facets.rotateAll();
     } else if (key === "l") {
       layout.loadLevel(layout.currentLevel === 1 ? 2 : 1);
+      syncUIButtons();
     } else if (key === "r") {
       layout.reset();
+      layout.paused = false;
+      syncUIButtons();
     }
   }
 
@@ -119,6 +155,43 @@
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown);
+
+    const btnPause = document.getElementById("btn-pause");
+    const btnRestart = document.getElementById("btn-restart");
+    const btnLevel = document.getElementById("btn-level");
+    const btnMute = document.getElementById("btn-mute");
+
+    if (btnPause) {
+      btnPause.addEventListener("click", () => {
+        audio.unlock();
+        togglePause();
+      });
+    }
+    if (btnRestart) {
+      btnRestart.addEventListener("click", () => {
+        audio.unlock();
+        layout.paused = false;
+        layout.reset();
+        syncUIButtons();
+      });
+    }
+    if (btnLevel) {
+      btnLevel.addEventListener("click", () => {
+        audio.unlock();
+        layout.paused = false;
+        layout.loadLevel(layout.currentLevel === 1 ? 2 : 1);
+        syncUIButtons();
+      });
+    }
+    if (btnMute) {
+      btnMute.addEventListener("click", () => {
+        audio.unlock();
+        const muted = audio.toggleMute();
+        layout._showFeedback(muted ? "AUDIO MUTED" : "AUDIO ON");
+        syncUIButtons();
+      });
+    }
+    syncUIButtons();
     canvas.addEventListener("mousemove", (event) => {
       const { x, y } = getPointerCoords(event);
       layout.setPointer(x, y);

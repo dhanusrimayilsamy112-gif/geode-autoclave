@@ -11,8 +11,16 @@
 <body>
   <div id="game-shell">
     <header id="game-header">
-      <h1>Geode Autoclave</h1>
-      <p id="status-text">Phase 20 · Complete Game · Press L for Level Switch · M to Mute</p>
+      <div>
+        <h1>Geode Autoclave</h1>
+        <p id="status-text">Phase 21 · Polished UI &amp; Pause Controls</p>
+      </div>
+      <div id="ui-controls" role="toolbar" aria-label="Game controls">
+        <button id="btn-pause" type="button" title="Pause or Resume (P / Esc)">Pause</button>
+        <button id="btn-restart" type="button" title="Restart current level (R)">Restart</button>
+        <button id="btn-level" type="button" title="Switch level (L)">Level 1</button>
+        <button id="btn-mute" type="button" title="Toggle audio (M)">Audio On</button>
+      </div>
     </header>
 
     <main id="canvas-wrapper">

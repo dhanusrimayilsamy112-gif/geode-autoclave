@@ -38,9 +38,43 @@ body {
 #game-header {
   width: min(960px, 100%);
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
+}
+
+#ui-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#ui-controls button {
+  background: #1b2134;
+  color: var(--text-primary);
+  border: 1px solid #3c4666;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+#ui-controls button:hover {
+  background: #27304b;
+  border-color: var(--accent-crystal);
+}
+
+#ui-controls button:active {
+  transform: translateY(1px);
+}
+
+#ui-controls button.active {
+  background: rgba(155, 109, 255, 0.25);
+  border-color: var(--accent-crystal);
 }
 
 #game-header h1 {

@@ -10,9 +10,42 @@
     render(ctx, layout) {
       this._drawTopPanel(ctx, layout);
       this._drawInstructionBar(ctx);
+      if (layout.paused && layout.gameState === "PLAYING") {
+        this._drawPauseOverlay(ctx);
+      }
       if (layout.gameState !== "PLAYING") {
         this._drawEndOverlay(ctx, layout);
       }
+    }
+
+    _drawPauseOverlay(ctx) {
+      ctx.save();
+      ctx.fillStyle = "rgba(4, 6, 12, 0.65)";
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      const cardW = 340;
+      const cardH = 140;
+      const x = (this.width - cardW) * 0.5;
+      const y = (this.height - cardH) * 0.5;
+
+      ctx.fillStyle = "rgba(14, 18, 30, 0.96)";
+      ctx.strokeStyle = "#9b6dff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, cardW, cardH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#eef1f7";
+      ctx.font = "800 24px system-ui, -apple-system, sans-serif";
+      ctx.fillText("PAUSED", this.width * 0.5, y + 50);
+
+      ctx.fillStyle = "#b8c2db";
+      ctx.font = "500 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText("Press [P], [Esc], or click Resume", this.width * 0.5, y + 92);
+      ctx.restore();
     }
 
     _drawEndOverlay(ctx, layout) {
@@ -268,7 +301,7 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(
-        "HOW TO PLAY:  Click or press [1/Q] V-1 · [2/W/Space] RELIEF · [3/E] V-2 to vent steam  |  [A/←] & [D/→] toggle nodes  |  Click trays to check  |  [R] Reset",
+        "Goal: Keep pressure in the green safe zone (25–78 PSI) until all trays reach STERILE  |  Click valves or press [1–4]  |  [P] Pause  ·  [R] Restart  ·  [L] Level",
         this.width * 0.5,
         y + barH * 0.5
       );

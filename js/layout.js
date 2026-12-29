@@ -82,6 +82,7 @@
         systemState: "STABLE",
       };
       this.gameState = "PLAYING"; // "PLAYING" | "WIN" | "LOSE"
+      this.paused = false;
       this.endReason = "";
       this.currentLevel = 1;
       this.hazardsEnabled = false;
